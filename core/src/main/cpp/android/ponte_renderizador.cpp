@@ -53,3 +53,21 @@ Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
     env->SetDoubleArrayRegion(resultado, 0, 7, valores);
     return resultado;
 }
+
+// Imagem dos dois olhos do próximo quadro: [byte[] RGBA de cima para baixo, int[]{largura, altura}],
+// ou null se não chegar a tempo.
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_com_androvr_core_Renderizador_nativoCapturarOlhos(JNIEnv* env, jclass, jint limiteMs) {
+    androvr::Imagem imagem(1, 1);
+    if (!LacoRenderizacao::instancia().capturarOlhos(limiteMs, &imagem)) return nullptr;
+    const auto tamanho = static_cast<jsize>(imagem.dados().size());
+    jbyteArray bytes = env->NewByteArray(tamanho);
+    env->SetByteArrayRegion(bytes, 0, tamanho, reinterpret_cast<const jbyte*>(imagem.dados().data()));
+    const jint dimensoes[2] = {imagem.largura(), imagem.altura()};
+    jintArray tam = env->NewIntArray(2);
+    env->SetIntArrayRegion(tam, 0, 2, dimensoes);
+    jobjectArray resultado = env->NewObjectArray(2, env->FindClass("java/lang/Object"), nullptr);
+    env->SetObjectArrayElement(resultado, 0, bytes);
+    env->SetObjectArrayElement(resultado, 1, tam);
+    return resultado;
+}

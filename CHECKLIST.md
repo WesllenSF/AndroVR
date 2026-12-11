@@ -37,14 +37,14 @@ reais medidos para confirmar as metas.
 - [x] 0.3.2 Testes unitários C++ (GoogleTest) rodando no PC — `scripts/testes-cpp.sh` (LLVM-MinGW, GoogleTest 1.18.0)
 - [x] 0.3.3 Testes instrumentados (AndroidX Test) rodando no aparelho — `:app:connectedDebugAndroidTest`
 - [x] 0.3.4 Infra de teste de **imagem de referência** (render de um olho comparado a imagem salva) — PC e celular; ver `docs/testes-imagem-referencia.md`
-- [ ] 0.3.4.1 Comparar a imagem desenhada pela GPU (`glReadPixels`) com referência, quando o renderizador existir (0.4.3)
+- [ ] 0.3.4.1 Comparar a imagem desenhada pela GPU (`glReadPixels`) com referência — captura pronta (`Renderizador.capturarOlhos`); falta a referência aprovada com tolerância
 - [x] 0.3.5 GitHub Actions: build + testes unitários a cada commit — `.github/workflows/ci.yml`, guarda o APK como artefato
 - [x] 0.3.6 Script único para rodar a suíte inteira localmente — `scripts/testes.sh` (`--sem-aparelho` para só o PC)
 
 ### 0.4 Núcleo mínimo
 - [x] 0.4.1 Atividade em tela cheia, paisagem, tela sempre ligada, sem barras do sistema — `TelaVr.kt`; tamanho real 2400 x 1080 no S20
 - [x] 0.4.2 Contexto OpenGL ES 3.0 no C++ (EGL) com laço de renderização próprio — `LacoRenderizacao`; S20: ES 3.2, 60 qps
-- [ ] 0.4.3 Renderizador estéreo: cena de teste desenhada uma vez por olho
+- [x] 0.4.3 Renderizador estéreo: cena de teste desenhada uma vez por olho — imagem fora da tela com os 2 olhos lado a lado, IPD 64 mm, `EstereoTest` mede a disparidade
 - [ ] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)
 - [ ] 0.4.5 Rastreamento 3DoF: fusão de sensores (`GAME_ROTATION_VECTOR`), recentralizar
 - [ ] 0.4.6 Verificação de requisitos mínimos na abertura (Android 8, GL ES 3.0, giroscópio)
@@ -134,7 +134,7 @@ Objetivo: o primeiro uso termina com a imagem alinhada nos dois olhos.
 
 ### 2.5 Usabilidade e acessibilidade
 - [ ] 2.5.1 Configurações (tela fora do óculos e menu dentro do VR)
-- [ ] 2.5.2 Notificações e chamadas como aviso dentro do VR
+- [ ] 2.5.2 Notificações e chamadas como aviso dentro do VR (hoje o aviso de chamada do Android aparece por cima da imagem dos dois olhos, visto no S20)
 - [ ] 2.5.3 Tamanho de texto, alto contraste, modos para daltonismo
 - [ ] 2.5.4 Modo de um olho só
 - [ ] 2.5.5 Leitura em voz dos menus (TTS)

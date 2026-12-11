@@ -69,6 +69,10 @@ profundidade simulada, mãos, driver de PC) é módulo opcional, carregado só q
   contexto EGL/GLES 3 (`contexto_egl.*`) que sobrevive a pausar/retomar; `Renderizador.kt` liga a
   `SurfaceView` (callbacks + retomar/pausar/encerrar no ciclo de vida). `desenharQuadro` é onde
   a cena é desenhada. Medidas (qps, pior quadro) via `ContadorQuadros` (portátil, testado no PC).
+- Estéreo: `renderizador_estereo.*` desenha cada olho numa imagem fora da tela (2 olhos lado a
+  lado) e copia para a tela com `glBlitFramebuffer` (a correção da lente vai substituir essa
+  cópia). Matemática, câmera estéreo e cena de teste ficam no `nucleo/` (testados no PC).
+  `Renderizador.capturarOlhos()` devolve a imagem dos olhos (testes e futura captura de tela).
 
 ## Compilar e instalar
 - Gradle 9.9.4 (wrapper), AGP 9.5.3 com Kotlin embutido (não aplicar o plugin
@@ -136,10 +140,10 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-11
-- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3 (todo), 0.4.1, 0.4.2 e 0.5.7. BUG-001 a BUG-005 corrigidos.
+- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3 (todo), 0.4.1 a 0.4.3 e 0.5.7. BUG-001 a BUG-005 corrigidos.
 - Cardboard integrado: o app calcula o campo de visão do Cardboard V1 no S20 (40° por lado).
 - BUG-001 corrigido (contexto do Cardboard).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11.
-- 0.4.2 concluída: OpenGL ES 3.2 no S20 (Adreno 650), 60 qps limpando a tela.
-- Próxima tarefa: 0.4.3 (renderizador estéreo: cena de teste desenhada uma vez por olho).
+- 0.4.3 concluída: estéreo lado a lado no S20; disparidade do cubo a 1 m ~45 px.
+- Próxima tarefa: 0.4.4 (multiview quando o aparelho suportar, com detecção e alternativa).
 - Pendente: 0.2.7 no Redmi (o S20 já funciona por USB e Wi-Fi) quando ele for conectado.

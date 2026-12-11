@@ -84,6 +84,18 @@ InfoRenderizacao LacoRenderizacao::info() {
     return copia;
 }
 
+bool LacoRenderizacao::capturarOlhos(int limiteMs, Imagem* saida) {
+    std::unique_lock trava(mutex_);
+    capturaPedida_ = true;
+    capturaPronta_ = false;
+    aviso_.notify_all();
+    const bool ok = aviso_.wait_for(trava, std::chrono::milliseconds(limiteMs),
+                                    [&] { return capturaPronta_; });
+    capturaPedida_ = false;
+    if (ok) *saida = captura_;
+    return ok;
+}
+
 void LacoRenderizacao::executar() {
     if (!egl_.iniciar()) {
         std::unique_lock trava(mutex_);
@@ -127,20 +139,42 @@ void LacoRenderizacao::executar() {
         }
 
         desenharQuadro(largura, altura);
+        bool capturar = false;
+        {
+            std::unique_lock trava(mutex_);
+            capturar = capturaPedida_ && !capturaPronta_;
+        }
+        if (capturar) {
+            Imagem imagem(1, 1);
+            const bool lida = estereo_.capturar(&imagem);
+            std::unique_lock trava(mutex_);
+            if (lida) {
+                captura_ = std::move(imagem);
+                capturaPronta_ = true;
+                aviso_.notify_all();
+            }
+        }
         const bool ok = egl_.trocarBuffers();
 
         std::unique_lock trava(mutex_);
         contador_.registrar(agoraNs());
         if (!ok) egl_.destruirSuperficie();  // espera uma nova superfície
     }
+    estereo_.esquecerRecursos();  // o contexto vai ser destruído junto com eles
     egl_.encerrar();
 }
 
 void LacoRenderizacao::desenharQuadro(int largura, int altura) {
-    // Fase 0.4.2: só limpa a tela. A cena estéreo entra na tarefa 0.4.3.
-    glViewport(0, 0, largura, altura);
-    glClearColor(0.05f, 0.08f, 0.15f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (!estereo_.preparar(largura, altura)) {
+        // Sem o renderizador estéreo, ao menos limpa a tela (o erro já foi para o log).
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, largura, altura);
+        glClearColor(0.3f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        return;
+    }
+    // Cabeça parada na origem; a rotação do giroscópio entra na tarefa 0.4.5.
+    estereo_.desenhar(Mat4::identidade());
 }
 
 }  // namespace androvr

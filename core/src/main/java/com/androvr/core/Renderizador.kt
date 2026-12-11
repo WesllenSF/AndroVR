@@ -16,6 +16,15 @@ data class InfoRenderizador(
     val altura: Int,
 )
 
+/** Imagem RGBA (de cima para baixo) dos dois olhos lado a lado. */
+class ImagemOlhos(val largura: Int, val altura: Int, val rgba: ByteArray) {
+    /** Cor do pixel em (x, y): [r, g, b] de 0 a 255. */
+    fun cor(x: Int, y: Int): IntArray {
+        val i = (y * largura + x) * 4
+        return intArrayOf(rgba[i].toInt() and 0xFF, rgba[i + 1].toInt() and 0xFF, rgba[i + 2].toInt() and 0xFF)
+    }
+}
+
 /**
  * Liga uma SurfaceView ao laço de renderização em C++ (OpenGL ES 3.0 numa linha de execução
  * própria). Registrar com `surfaceView.holder.addCallback(renderizador)` e repassar o ciclo de
@@ -33,6 +42,13 @@ class Renderizador : SurfaceHolder.Callback {
     fun retomar() = nativoRetomar()
     fun pausar() = nativoPausar()
     fun encerrar() = nativoEncerrar()
+
+    /** Imagem dos dois olhos do próximo quadro; null se não chegar em [limiteMs]. */
+    fun capturarOlhos(limiteMs: Int = 2000): ImagemOlhos? {
+        val r = nativoCapturarOlhos(limiteMs) ?: return null
+        val tamanho = r[1] as IntArray
+        return ImagemOlhos(tamanho[0], tamanho[1], r[0] as ByteArray)
+    }
 
     fun info(): InfoRenderizador {
         val texto = nativoInfoTexto()
@@ -53,5 +69,6 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoEncerrar()
         @JvmStatic external fun nativoInfoTexto(): Array<String>
         @JvmStatic external fun nativoInfoNumeros(): DoubleArray
+        @JvmStatic external fun nativoCapturarOlhos(limiteMs: Int): Array<Any>?
     }
 }

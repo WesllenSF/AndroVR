@@ -27,7 +27,7 @@ class MainActivity : Activity() {
         override fun run() {
             val i = renderizador.info()
             texto.text = resumoInicial + String.format(
-                Locale.ROOT, "\nOpenGL ES %d.%d | %.0f qps | pior quadro %.1f ms\n%s",
+                Locale.ROOT, " | OpenGL ES %d.%d | %.0f qps | pior quadro %.1f ms | %s",
                 i.glMaior, i.glMenor, i.qps, i.piorQuadroMs, i.placa,
             )
             atualizador.postDelayed(this, 500)
@@ -41,8 +41,8 @@ class MainActivity : Activity() {
         val tela = TelaVr.tamanhoReal(this)
         val fov = Nucleo.testeCardboard(tela.largura, tela.altura)
         Log.i("AndroVR", "Tela ${tela.largura} x ${tela.altura}; Cardboard FOV olho esquerdo: $fov")
-        resumoInicial = "${getString(R.string.app_name)}\nnúcleo ${Nucleo.versao()}\n" +
-            "tela ${tela.largura} x ${tela.altura}\nCardboard FOV: $fov"
+        resumoInicial = "${getString(R.string.app_name)} | núcleo ${Nucleo.versao()} | " +
+            "tela ${tela.largura} x ${tela.altura} | Cardboard FOV: $fov"
 
         val superficie = SurfaceView(this).apply {
             id = R.id.superficie_vr
@@ -51,13 +51,18 @@ class MainActivity : Activity() {
         texto = TextView(this).apply {
             id = R.id.texto_info
             text = resumoInicial
-            textSize = 24f
+            textSize = 11f
             setTextColor(Color.WHITE)
+            setBackgroundColor(0x80000000.toInt())
             gravity = Gravity.CENTER
         }
+        // Texto pequeno no alto, para não cobrir o centro da visão de cada olho.
         setContentView(FrameLayout(this).apply {
             addView(superficie)
-            addView(texto)
+            addView(texto, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            ))
         })
     }
 

@@ -9,7 +9,9 @@
 #include <thread>
 
 #include "android/contexto_egl.h"
+#include "android/renderizador_estereo.h"
 #include "nucleo/contador_quadros.h"
+#include "nucleo/imagem.h"
 
 namespace androvr {
 
@@ -41,6 +43,12 @@ public:
 
     InfoRenderizacao info();
 
+    /**
+     * Pede a imagem dos dois olhos do próximo quadro (lado a lado, de cima para baixo) e espera
+     * até [limiteMs]. Usado nos testes e, no futuro, na captura de tela do VR.
+     */
+    bool capturarOlhos(int limiteMs, Imagem* saida);
+
 private:
     void executar();
     void desenharQuadro(int largura, int altura);
@@ -55,6 +63,10 @@ private:
     bool sair_ = false;
 
     ContextoEgl egl_;              // só usado pela linha de renderização
+    RenderizadorEstereo estereo_;  // só usado pela linha de renderização
+    bool capturaPedida_ = false;   // protegido pelo mutex_
+    bool capturaPronta_ = false;   // protegido pelo mutex_
+    Imagem captura_{1, 1};         // protegido pelo mutex_
     ContadorQuadros contador_;     // protegido pelo mutex_
     InfoRenderizacao info_;        // protegido pelo mutex_
 };
