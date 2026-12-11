@@ -38,3 +38,17 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   (instrumentado; confirmado que falha com o bug e passa com a correção)
 - Teste manual: não se aplica
 - Status: corrigido
+
+## BUG-002: CI falha com "./gradlew: Permission denied"
+- Data: 2026-12-11
+- Aparelho / Android: GitHub Actions (ubuntu-latest); não depende de aparelho
+- Passos: dar push na main e ver o workflow CI (primeira execução, commit b9ae97c)
+- Esperado: compilar o APK e rodar os testes do PC
+- Obtido: a etapa "Compilar o APK" para com `./gradlew: Permission denied` (código 126)
+- Causa: os commits feitos no Windows gravaram `gradlew` e `scripts/*.sh` no git com modo
+  100644 (sem permissão de execução); o Linux do GitHub recusa rodar o arquivo
+- Correção: `git update-index --chmod=+x` em `gradlew` e `scripts/*.sh`
+- Teste de regressão: `scripts/verificar-repositorio.sh` (primeira etapa de `scripts/testes.sh`,
+  roda também no CI); confirmado que falha com o bug e passa com a correção
+- Teste manual: não se aplica
+- Status: corrigido

@@ -4,7 +4,7 @@
 #   scripts/testes.sh                 PC + celular (precisa de um aparelho no adb)
 #   scripts/testes.sh --sem-aparelho  só os testes do PC (ex.: GitHub Actions)
 #
-# Etapas: 1) unitários Kotlin  2) unitários C++ (com imagens de referência)
+# Etapas: 0) verificações do repositório  1) unitários Kotlin  2) unitários C++ (com imagens de referência)
 #         3) instrumentados no celular (com imagens de referência)
 # Para escolher o aparelho quando houver mais de um: ANDROID_SERIAL=<serial ou IP:porta>.
 set -uo pipefail
@@ -49,6 +49,10 @@ etapa() { echo; echo "=== $1 ==="; }
 # Limpa resultados antigos para o resumo contar só esta execução.
 rm -rf app/build/test-results core/build/test-results \
        app/build/outputs/androidTest-results core/build/outputs/androidTest-results
+
+etapa "0/3 Verificações do repositório"
+bash scripts/verificar-repositorio.sh
+registrar "Verificações do repositório" $?
 
 etapa "1/3 Unitários Kotlin (PC)"
 ./gradlew test --console=plain -q --warning-mode=none
