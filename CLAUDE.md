@@ -49,8 +49,10 @@ profundidade simulada, mãos, driver de PC) é módulo opcional, carregado só q
   `Sdk\cmdline-tools\latest\bin`.
 - A pasta `C:\Program Files\Android\Android Studio` está quebrada; a instalação que funciona é
   `C:\Program Files\Android\Android Studio1` (JDK 21 em `...\Android Studio1\jbr`).
-- Repositório git próprio na raiz do projeto, branch `main`. Commit ao fim de cada tarefa
-  está **autorizado** (não precisa perguntar). Ainda sem remoto no GitHub (tarefa 0.1.6).
+- Repositório git próprio, branch `main`, remoto `origin` = github.com/WesllenSF/AndroVR.
+  **Commit + `git push origin main` ao fim de cada tarefa estão autorizados** (não perguntar).
+  Em 2026-12-11 o usuário recriou o histórico num único "first commit" ao publicar no GitHub;
+  os commits anteriores (tarefas 0.1 a 0.3.4) não existem mais, o conteúdo está todo nele.
 
 ## Estrutura do código
 - `app/`: app em Kotlin (interface, integrações Android).
@@ -79,8 +81,9 @@ profundidade simulada, mãos, driver de PC) é módulo opcional, carregado só q
   (GoogleTest 1.18.0, baixado pelo CMake com hash fixo). Testam só o `nucleo/` (C++ puro).
 - Testes de imagem de referência (PC e celular): ver `docs/testes-imagem-referencia.md`.
   **Referência nova ou alterada só entra depois de o usuário aprovar a imagem.**
-- Suíte inteira hoje: `./gradlew test connectedDebugAndroidTest` (com o S20 conectado)
-  + `scripts/testes-cpp.sh`.
+- **Suíte inteira: `scripts/testes.sh`** (Kotlin no PC, C++ no PC, instrumentados no celular,
+  com resumo no fim). Sem celular: `scripts/testes.sh --sem-aparelho`. Com mais de um aparelho:
+  `ANDROID_SERIAL=<IP>:5555 scripts/testes.sh`. Rodar ao fim de **toda** tarefa, antes do commit.
 - **Depuração pelo Wi-Fi (pedido do usuário):** manter o S20 conectado pelo Wi-Fi
   (`adb tcpip 5555` com o cabo + `adb connect <IP-do-celular>:5555`). Não registrar o IP em
   arquivos do projeto; descobrir com `adb shell ip -f inet addr show wlan0`. Com USB e Wi-Fi
@@ -98,9 +101,9 @@ módulos opcionais.
 1. Seguir o `CHECKLIST.md` **uma tarefa por vez**, na ordem.
 2. **Perguntar ao usuário antes de decidir** qualquer dúvida ou ambiguidade (nomes, bibliotecas,
    comportamento). Não inventar requisito.
-3. Ao concluir uma tarefa: rodar a suíte inteira de testes, marcar `[x]` no `CHECKLIST.md`,
-   atualizar a seção "Estado atual" abaixo e fazer o commit (mensagem em português,
-   descrevendo o que foi feito).
+3. Ao concluir uma tarefa: rodar `scripts/testes.sh`, marcar `[x]` no `CHECKLIST.md`,
+   atualizar a seção "Estado atual" abaixo, fazer o commit (mensagem em português,
+   descrevendo o que foi feito) e o push.
 4. Uma fase só termina quando passa no seu portão e na suíte de regressão.
 5. Tudo que for gerado como teste (imagens, vídeos, APKs de bancada, amostras) e não for
    aprovado pelo usuário deve ser excluído, avisando o que foi apagado.
@@ -119,10 +122,9 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-11
-- Fase: 0. Concluídos 0.1 (exceto 0.1.6 GitHub), 0.2.1 a 0.2.6, 0.3.1 a 0.3.4 e 0.5.7.
+- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3.1 a 0.3.4, 0.3.6 e 0.5.7.
 - Cardboard integrado: o app calcula o campo de visão do Cardboard V1 no S20 (40° por lado).
 - BUG-001 corrigido (contexto do Cardboard).
-- Próxima tarefa: 0.3.5 (GitHub Actions) — depende do repositório no GitHub (0.1.6); se o
-  usuário ainda não decidiu, seguir para 0.3.6 (script único da suíte).
+- Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11.
+- Próxima tarefa: 0.3.5 (GitHub Actions: build + `scripts/testes.sh --sem-aparelho`).
 - Pendente: 0.2.7 no Redmi (o S20 já funciona por USB e Wi-Fi) quando ele for conectado.
-- Pendências com o usuário: nome do repositório no GitHub e autorização de push (0.1.6).

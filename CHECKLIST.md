@@ -21,7 +21,7 @@ reais medidos para confirmar as metas.
 - [x] 0.1.4 Mover o planejamento para `docs/PLANEJAMENTO.md`
 - [x] 0.1.5 Criar `docs/testes-manuais.md` (lista de testes no óculos, um item por bug)
 - [x] 0.1.7 Pasta `APK/` na raiz para a versão instalável (arquivos `.apk` fora do git)
-- [ ] 0.1.6 Criar repositório no GitHub (privado) e configurar o remoto
+- [x] 0.1.6 Criar repositório no GitHub e configurar o remoto — `origin` = github.com/WesllenSF/AndroVR, branch `main`
 
 ### 0.2 Ambiente de build
 - [x] 0.2.1 Instalar NDK e CMake pelo SDK Manager — NDK 28.2.13676358, CMake 3.31.6, cmdline-tools, plataforma 35
@@ -39,7 +39,7 @@ reais medidos para confirmar as metas.
 - [x] 0.3.4 Infra de teste de **imagem de referência** (render de um olho comparado a imagem salva) — PC e celular; ver `docs/testes-imagem-referencia.md`
 - [ ] 0.3.4.1 Comparar a imagem desenhada pela GPU (`glReadPixels`) com referência, quando o renderizador existir (0.4.3)
 - [ ] 0.3.5 GitHub Actions: build + testes unitários a cada commit
-- [ ] 0.3.6 Script único para rodar a suíte inteira localmente (`scripts/testes`)
+- [x] 0.3.6 Script único para rodar a suíte inteira localmente — `scripts/testes.sh` (`--sem-aparelho` para só o PC)
 
 ### 0.4 Núcleo mínimo
 - [ ] 0.4.1 Atividade em tela cheia, paisagem, tela sempre ligada, sem barras do sistema (usar o tamanho real da tela: hoje `displayMetrics` dá 2312 em vez de 2400 no S20)
