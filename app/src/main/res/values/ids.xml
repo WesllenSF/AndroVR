@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="texto_info" type="id" />
+    <item name="superficie_vr" type="id" />
+</resources>

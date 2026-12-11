@@ -1,0 +1,146 @@
+#include "android/laco_renderizacao.h"
+
+#include <GLES3/gl3.h>
+#include <android/log.h>
+
+#include <chrono>
+
+#include "nucleo/versao_gl.h"
+
+#define LOG_I(...) __android_log_print(ANDROID_LOG_INFO, "AndroVR", __VA_ARGS__)
+
+namespace androvr {
+
+namespace {
+int64_t agoraNs() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+}  // namespace
+
+LacoRenderizacao& LacoRenderizacao::instancia() {
+    static LacoRenderizacao laco;
+    return laco;
+}
+
+void LacoRenderizacao::superficieCriada(ANativeWindow* janela) {
+    std::unique_lock trava(mutex_);
+    ANativeWindow_acquire(janela);
+    if (janela_ != nullptr) ANativeWindow_release(janela_);
+    janela_ = janela;
+    ++versaoJanela_;
+    if (!linha_.joinable()) {
+        sair_ = false;
+        linha_ = std::thread(&LacoRenderizacao::executar, this);
+    }
+    aviso_.notify_all();
+}
+
+void LacoRenderizacao::superficieDestruida() {
+    std::unique_lock trava(mutex_);
+    ANativeWindow* antiga = janela_;
+    janela_ = nullptr;
+    ++versaoJanela_;
+    aviso_.notify_all();
+    // Espera a linha de renderização destruir a superfície EGL antes de liberar a janela.
+    if (linha_.joinable()) {
+        aviso_.wait(trava, [&] { return versaoAplicada_ == versaoJanela_ || sair_; });
+    }
+    if (antiga != nullptr) ANativeWindow_release(antiga);
+}
+
+void LacoRenderizacao::pausar() {
+    std::unique_lock trava(mutex_);
+    pausado_ = true;
+    aviso_.notify_all();
+}
+
+void LacoRenderizacao::retomar() {
+    std::unique_lock trava(mutex_);
+    pausado_ = false;
+    aviso_.notify_all();
+}
+
+void LacoRenderizacao::encerrar() {
+    {
+        std::unique_lock trava(mutex_);
+        sair_ = true;
+        aviso_.notify_all();
+    }
+    if (linha_.joinable()) linha_.join();
+    std::unique_lock trava(mutex_);
+    if (janela_ != nullptr) ANativeWindow_release(janela_);
+    janela_ = nullptr;
+    versaoAplicada_ = versaoJanela_;
+}
+
+InfoRenderizacao LacoRenderizacao::info() {
+    std::unique_lock trava(mutex_);
+    InfoRenderizacao copia = info_;
+    copia.qps = contador_.qps();
+    copia.piorQuadroMs = contador_.piorQuadroMs();
+    copia.quadros = contador_.total();
+    return copia;
+}
+
+void LacoRenderizacao::executar() {
+    if (!egl_.iniciar()) {
+        std::unique_lock trava(mutex_);
+        sair_ = true;
+        aviso_.notify_all();
+        return;
+    }
+    bool informacoesLidas = false;
+    while (true) {
+        int largura = 0, altura = 0;
+        {
+            std::unique_lock trava(mutex_);
+            aviso_.wait(trava, [&] {
+                return sair_ || versaoJanela_ != versaoAplicada_ ||
+                       (janela_ != nullptr && !pausado_ && egl_.temSuperficie());
+            });
+            if (sair_) break;
+            if (versaoJanela_ != versaoAplicada_) {
+                egl_.destruirSuperficie();
+                if (janela_ != nullptr) egl_.criarSuperficie(janela_);
+                versaoAplicada_ = versaoJanela_;
+                aviso_.notify_all();
+                continue;
+            }
+            largura = egl_.largura();
+            altura = egl_.altura();
+            info_.largura = largura;
+            info_.altura = altura;
+            if (!informacoesLidas) {
+                const char* versao = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+                const char* placa = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+                info_.versaoGl = versao ? versao : "";
+                info_.placa = placa ? placa : "";
+                if (const auto v = lerVersaoGlEs(versao)) {
+                    info_.glMaior = v->maior;
+                    info_.glMenor = v->menor;
+                }
+                LOG_I("OpenGL: %s | %s", info_.versaoGl.c_str(), info_.placa.c_str());
+                informacoesLidas = true;
+            }
+        }
+
+        desenharQuadro(largura, altura);
+        const bool ok = egl_.trocarBuffers();
+
+        std::unique_lock trava(mutex_);
+        contador_.registrar(agoraNs());
+        if (!ok) egl_.destruirSuperficie();  // espera uma nova superfície
+    }
+    egl_.encerrar();
+}
+
+void LacoRenderizacao::desenharQuadro(int largura, int altura) {
+    // Fase 0.4.2: só limpa a tela. A cena estéreo entra na tarefa 0.4.3.
+    glViewport(0, 0, largura, altura);
+    glClearColor(0.05f, 0.08f, 0.15f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+}
+
+}  // namespace androvr

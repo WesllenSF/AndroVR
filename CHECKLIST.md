@@ -43,7 +43,7 @@ reais medidos para confirmar as metas.
 
 ### 0.4 Núcleo mínimo
 - [x] 0.4.1 Atividade em tela cheia, paisagem, tela sempre ligada, sem barras do sistema — `TelaVr.kt`; tamanho real 2400 x 1080 no S20
-- [ ] 0.4.2 Contexto OpenGL ES 3.0 no C++ (EGL) com laço de renderização próprio
+- [x] 0.4.2 Contexto OpenGL ES 3.0 no C++ (EGL) com laço de renderização próprio — `LacoRenderizacao`; S20: ES 3.2, 60 qps
 - [ ] 0.4.3 Renderizador estéreo: cena de teste desenhada uma vez por olho
 - [ ] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)
 - [ ] 0.4.5 Rastreamento 3DoF: fusão de sensores (`GAME_ROTATION_VECTOR`), recentralizar
@@ -52,7 +52,7 @@ reais medidos para confirmar as metas.
 - [ ] 0.4.8 Painel de diagnóstico simples: qps, tempo de quadro, temperatura, bateria, memória
 
 ### 0.5 Medição nos aparelhos
-- [ ] 0.5.1 Medir qps na cena de teste no R (meta: 60 estáveis) e no S (travado em 60 Hz)
+- [ ] 0.5.1 Medir qps na cena de teste no R (meta: 60 estáveis) e no S (travado em 60 Hz) — S20 só limpando a tela: 60 qps, pior quadro 20,1 ms (investigar com o texto por cima desligado)
 - [ ] 0.5.2 Medir atraso movimento → imagem (meta R: < 30 ms)
 - [ ] 0.5.3 Medir memória do app base (meta: < 350 MB) e tamanho do APK (meta: < 40 MB)
 - [ ] 0.5.4 Medir tempo de abertura até a cena (meta: < 3 s)

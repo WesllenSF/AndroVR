@@ -1,0 +1,55 @@
+// Ponte JNI do renderizador (com.androvr.core.Renderizador).
+#include <android/native_window_jni.h>
+#include <jni.h>
+
+#include "android/laco_renderizacao.h"
+
+using androvr::LacoRenderizacao;
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoSuperficieCriada(JNIEnv* env, jclass, jobject superficie) {
+    ANativeWindow* janela = ANativeWindow_fromSurface(env, superficie);
+    if (janela == nullptr) return;
+    LacoRenderizacao::instancia().superficieCriada(janela);
+    ANativeWindow_release(janela);  // o laço guarda a sua própria referência
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoSuperficieDestruida(JNIEnv*, jclass) {
+    LacoRenderizacao::instancia().superficieDestruida();
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_androvr_core_Renderizador_nativoPausar(JNIEnv*, jclass) {
+    LacoRenderizacao::instancia().pausar();
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_androvr_core_Renderizador_nativoRetomar(JNIEnv*, jclass) {
+    LacoRenderizacao::instancia().retomar();
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_androvr_core_Renderizador_nativoEncerrar(JNIEnv*, jclass) {
+    LacoRenderizacao::instancia().encerrar();
+}
+
+// [versão GL, placa]
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_com_androvr_core_Renderizador_nativoInfoTexto(JNIEnv* env, jclass) {
+    const auto info = LacoRenderizacao::instancia().info();
+    jobjectArray resultado =
+        env->NewObjectArray(2, env->FindClass("java/lang/String"), nullptr);
+    env->SetObjectArrayElement(resultado, 0, env->NewStringUTF(info.versaoGl.c_str()));
+    env->SetObjectArrayElement(resultado, 1, env->NewStringUTF(info.placa.c_str()));
+    return resultado;
+}
+
+// [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura]
+extern "C" JNIEXPORT jdoubleArray JNICALL
+Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
+    const auto i = LacoRenderizacao::instancia().info();
+    const jdouble valores[7] = {static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor),
+                                i.qps, i.piorQuadroMs, static_cast<jdouble>(i.quadros),
+                                static_cast<jdouble>(i.largura), static_cast<jdouble>(i.altura)};
+    jdoubleArray resultado = env->NewDoubleArray(7);
+    env->SetDoubleArrayRegion(resultado, 0, 7, valores);
+    return resultado;
+}

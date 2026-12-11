@@ -17,9 +17,7 @@ class Bug001CardboardContextoTest {
     fun telaInicialAbreEMostraCampoDeVisaoDoCardboard() {
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             cenario.onActivity { atividade ->
-                val texto = (atividade.window.decorView
-                    .findViewById<android.view.ViewGroup>(android.R.id.content)
-                    .getChildAt(0) as TextView).text.toString()
+                val texto = atividade.findViewById<TextView>(R.id.texto_info).text.toString()
                 assertTrue("texto da tela: $texto", texto.contains("Cardboard FOV:"))
                 assertTrue("teste do Cardboard deu erro: $texto", !texto.contains("erro"))
             }

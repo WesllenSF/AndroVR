@@ -9,6 +9,8 @@ add_library(androvr_nucleo STATIC
     nucleo/versao.cpp
     nucleo/imagem.cpp
     nucleo/padrao_calibracao.cpp
+    nucleo/contador_quadros.cpp
+    nucleo/versao_gl.cpp
 )
 target_include_directories(androvr_nucleo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(androvr_nucleo PRIVATE -Wall -Wextra)
@@ -39,7 +41,10 @@ if(ANDROID)
     # Biblioteca carregada pelo app (ponte JNI e partes dependentes do Android).
     add_library(androvr SHARED
         android/ponte.cpp
+        android/ponte_renderizador.cpp
+        android/contexto_egl.cpp
+        android/laco_renderizacao.cpp
     )
-    target_link_libraries(androvr PRIVATE androvr_nucleo cardboard_sdk log)
+    target_link_libraries(androvr PRIVATE androvr_nucleo cardboard_sdk android EGL GLESv3 log)
     target_compile_options(androvr PRIVATE -Wall -Wextra)
 endif()
