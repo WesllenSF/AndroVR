@@ -14,6 +14,8 @@ if [[ "${OS:-}" == "Windows_NT" ]]; then
     export CC=clang CXX=clang++
 fi
 
-cmake -S "$raiz/core/src/test/cpp" -B "$saida" -G Ninja -DCMAKE_BUILD_TYPE=Debug >/dev/null
+gerador=()
+command -v ninja >/dev/null 2>&1 && gerador=(-G Ninja)
+cmake -S "$raiz/core/src/test/cpp" -B "$saida" "${gerador[@]}" -DCMAKE_BUILD_TYPE=Debug >/dev/null
 cmake --build "$saida"
 ctest --test-dir "$saida" --output-on-failure

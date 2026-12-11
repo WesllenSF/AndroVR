@@ -1,0 +1,68 @@
+# Integração contínua (tarefa 0.3.5): a cada push e pull request, compila o app e roda os
+# testes do PC (unitários Kotlin e C++, com imagens de referência). Os testes no celular
+# rodam localmente com scripts/testes.sh.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-e-testes:
+    name: Build e testes (PC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle (com cache)
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: NDK, CMake e plataforma Android (versões do projeto)
+        run: |
+          ndk=$(sed -n 's/^ndk = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          cmake=$(sed -n 's/^cmake = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          sdk=$(sed -n 's/^compileSdk = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;$ndk" "cmake;$cmake" "platforms;android-$sdk" > /dev/null
+
+      - name: Ninja
+        run: sudo apt-get install -y -qq ninja-build
+
+      - name: Compilar o APK (debug)
+        run: ./gradlew assembleDebug --console=plain --warning-mode=none
+
+      - name: Testes do PC
+        run: scripts/testes.sh --sem-aparelho
+
+      - name: Guardar o APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AndroVR-debug-apk
+          path: APK/*.apk
+          retention-days: 14
+
+      - name: Guardar relatórios e imagens de falha
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-de-teste
+          path: |
+            */build/reports/
+            build/testes-cpp/referencias-falhas/
+            build/testes-cpp/Testing/
+          if-no-files-found: ignore
+          retention-days: 14
