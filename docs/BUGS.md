@@ -1,0 +1,40 @@
+# Bugs
+
+Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regressão. Um bug só
+é marcado como corrigido quando o teste existe e passa. O teste nunca é apagado nem desligado.
+
+## Modelo
+
+```markdown
+## BUG-NNN: resumo curto
+- Data: AAAA-MM-DD
+- Aparelho / Android: Redmi Note 8 (Android 11), óculos VRBOX
+- Passos: ...
+- Esperado: ...
+- Obtido: ...
+- Causa: ...
+- Correção: commit xxxxxxx
+- Teste de regressão: Classe.metodo (ou arquivo do teste C++)
+- Teste manual: docs/testes-manuais.md#bug-nnn (se aplicável)
+- Status: aberto | corrigido
+```
+
+---
+
+## BUG-001: app fecha ao abrir depois da integração do Cardboard SDK
+- Data: 2026-12-11
+- Aparelho / Android: Galaxy S20 FE SM-G781B (Android 13), sem óculos
+- Passos: instalar o APK da tarefa 0.2.6 e abrir o app
+- Esperado: tela inicial com a versão do núcleo e o campo de visão do Cardboard
+- Obtido: o app fecha na hora (SIGABRT). Log: `JNI GetFieldID called with pending exception
+  java.lang.UnsupportedOperationException: Tried to obtain display from a Context not
+  associated with one`, dentro de `Nucleo.testeCardboard`
+- Causa: `Nucleo.iniciarCardboard` recebia `applicationContext`. O Cardboard usa esse contexto
+  para ler a tela (tamanho e densidade); a partir do Android 11/12, só um contexto visual
+  (Activity) tem tela associada, e o SDK não trata a exceção Java e aborta
+- Correção: `iniciarCardboard` passa a exigir uma `Activity` (o compilador impede o erro) e a
+  `MainActivity` passa `this`
+- Teste de regressão: `app/src/androidTest/java/com/androvr/Bug001CardboardContextoTest.kt`
+  (instrumentado; confirmado que falha com o bug e passa com a correção)
+- Teste manual: não se aplica
+- Status: corrigido

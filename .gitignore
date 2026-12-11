@@ -1,0 +1,25 @@
+# Gradle / Android Studio
+.gradle/
+build/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# APKs gerados (a pasta APK/ fica no repositório, os arquivos não)
+*.apk
+*.aab
+APK/*
+!APK/LEIAME.md
+
+# Chaves e segredos
+*.jks
+*.keystore
+keystore.properties
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
