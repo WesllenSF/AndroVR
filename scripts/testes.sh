@@ -11,6 +11,7 @@ set -uo pipefail
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
+source scripts/lib/resumo-ctest.sh
 
 sem_aparelho=0
 for arg in "$@"; do
@@ -63,8 +64,13 @@ etapa "2/3 Unitários C++ e imagens de referência (PC)"
 saida_cpp="$(scripts/testes-cpp.sh 2>&1)"
 codigo=$?
 echo "$saida_cpp" | grep -E "Failed|Actual|tests passed|tests failed|error" || true
-resumo_cpp="$(echo "$saida_cpp" | sed -n 's/.* \([0-9]*\) tests failed out of \([0-9]*\).*/\2 testes, \1 falhas/p' | tail -1)"
-registrar "Unitários C++ (PC): ${resumo_cpp:-não compilou}" $codigo
+resumo_cpp="$(resumo_ctest <<<"$saida_cpp")"
+if [[ -z "$resumo_cpp" ]]; then
+    # Sem o resultado do ctest os testes não rodaram: nunca contar como "ok" (BUG-003).
+    registrar "Unitários C++ (PC): testes não rodaram" 1
+else
+    registrar "Unitários C++ (PC): $resumo_cpp" $codigo
+fi
 
 if [[ $sem_aparelho == 1 ]]; then
     nomes+=("Instrumentados (celular): --sem-aparelho"); situacoes+=("pulado")

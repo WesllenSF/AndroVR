@@ -38,7 +38,7 @@ reais medidos para confirmar as metas.
 - [x] 0.3.3 Testes instrumentados (AndroidX Test) rodando no aparelho — `:app:connectedDebugAndroidTest`
 - [x] 0.3.4 Infra de teste de **imagem de referência** (render de um olho comparado a imagem salva) — PC e celular; ver `docs/testes-imagem-referencia.md`
 - [ ] 0.3.4.1 Comparar a imagem desenhada pela GPU (`glReadPixels`) com referência, quando o renderizador existir (0.4.3)
-- [ ] 0.3.5 GitHub Actions: build + testes unitários a cada commit
+- [x] 0.3.5 GitHub Actions: build + testes unitários a cada commit — `.github/workflows/ci.yml`, guarda o APK como artefato
 - [x] 0.3.6 Script único para rodar a suíte inteira localmente — `scripts/testes.sh` (`--sem-aparelho` para só o PC)
 
 ### 0.4 Núcleo mínimo

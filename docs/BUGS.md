@@ -52,3 +52,19 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   roda também no CI); confirmado que falha com o bug e passa com a correção
 - Teste manual: não se aplica
 - Status: corrigido
+
+## BUG-003: resumo da suíte mostrava "ok" para os testes C++ sem achar o resultado
+- Data: 2026-12-11
+- Aparelho / Android: GitHub Actions (ubuntu-latest); não depende de aparelho
+- Passos: rodar `scripts/testes.sh --sem-aparelho` no CI (commit 847f6fe)
+- Esperado: "ok  Unitários C++ (PC): 13 testes, 0 falhas"
+- Obtido: "ok  Unitários C++ (PC): não compilou" — os testes tinham rodado e passado
+- Causa: o resumo só reconhecia o formato do ctest do Windows ("0 tests failed out of 13");
+  a versão do Linux escreve "100% tests passed out of 13". Além disso, sem achar o resultado
+  a etapa ficava "ok" (só olhava o código de saída), o que esconderia testes que não rodaram
+- Correção: `scripts/lib/resumo-ctest.sh` entende os dois formatos; sem resultado, a etapa
+  falha ("testes não rodaram")
+- Teste de regressão: `scripts/verificar-repositorio.sh` (confere o resumo com os dois formatos,
+  com falhas e sem resultado); confirmado que falha com a lógica antiga e passa com a nova
+- Teste manual: não se aplica
+- Status: corrigido

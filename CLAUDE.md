@@ -79,6 +79,11 @@ profundidade simulada, mãos, driver de PC) é módulo opcional, carregado só q
 - Testes instrumentados (no celular): `./gradlew :app:connectedDebugAndroidTest` — `app/src/androidTest/`.
 - Testes unitários C++ (no PC): `scripts/testes-cpp.sh` — arquivos `core/src/test/cpp/*_test.cpp`
   (GoogleTest 1.18.0, baixado pelo CMake com hash fixo). Testam só o `nucleo/` (C++ puro).
+- CI: `.github/workflows/ci.yml` (GitHub Actions) compila o APK e roda
+  `scripts/testes.sh --sem-aparelho` a cada push; ver com `gh run list` / `gh run view`.
+  O APK de cada execução fica como artefato "AndroVR-debug-apk" por 14 dias.
+- Arquivos novos em `scripts/` precisam de `git update-index --chmod=+x` (BUG-002; a
+  verificação da suíte acusa).
 - Testes de imagem de referência (PC e celular): ver `docs/testes-imagem-referencia.md`.
   **Referência nova ou alterada só entra depois de o usuário aprovar a imagem.**
 - **Suíte inteira: `scripts/testes.sh`** (Kotlin no PC, C++ no PC, instrumentados no celular,
@@ -122,9 +127,11 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-11
-- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3.1 a 0.3.4, 0.3.6 e 0.5.7.
+- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3 (todo) e 0.5.7. BUG-001 a BUG-003 corrigidos.
 - Cardboard integrado: o app calcula o campo de visão do Cardboard V1 no S20 (40° por lado).
 - BUG-001 corrigido (contexto do Cardboard).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11.
-- Próxima tarefa: 0.3.5 (GitHub Actions: build + `scripts/testes.sh --sem-aparelho`).
+- Próxima tarefa: 0.4.1 (atividade em tela cheia, paisagem, tela ligada, tamanho real da tela).
+- Pendente: rodar os testes instrumentados no S20 (não rodaram após 0.3.5/BUG-002/BUG-003
+  porque o S20 saiu da rede; as mudanças não tocam no app).
 - Pendente: 0.2.7 no Redmi (o S20 já funciona por USB e Wi-Fi) quando ele for conectado.
