@@ -68,3 +68,35 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   com falhas e sem resultado); confirmado que falha com a lógica antiga e passa com a nova
 - Teste manual: não se aplica
 - Status: corrigido
+
+## BUG-004: app fecha ao abrir ao esconder as barras do sistema antes do conteúdo
+- Data: 2026-12-11
+- Aparelho / Android: Galaxy S20 FE SM-G781B (Android 13); achado pelos testes instrumentados
+  da tarefa 0.4.1, antes do commit
+- Passos: abrir o app com a `MainActivity` chamando `TelaVr.aplicar(this)` no início do `onCreate`
+- Esperado: app abre em tela cheia
+- Obtido: `NullPointerException` em `PhoneWindow.getInsetsController` (DecorView nula) dentro de
+  `TelaVr.aplicar`; o app fecha
+- Causa: `window.insetsController` foi usado antes de a janela criar a DecorView (que só existe
+  depois do `setContentView` ou de acessar `window.decorView`); no Android 13 isso dá NPE
+- Correção: `TelaVr.aplicar` usa `window.decorView.windowInsetsController`, que cria a DecorView
+  se ela ainda não existir; funciona antes ou depois do `setContentView`
+- Teste de regressão: `app/src/androidTest/java/com/androvr/Bug004TelaVrSemConteudoTest.kt`
+  (chama `TelaVr.aplicar` em `AtividadeTesteSemConteudo`, só no build debug); confirmado
+  que falha com o bug (mesmo NullPointerException) e passa com a correção
+- Teste manual: não se aplica
+- Status: corrigido
+
+## BUG-005: resumo da suíte contava só o primeiro grupo de testes de cada arquivo
+- Data: 2026-12-11
+- Aparelho / Android: PC (Git Bash); resultados dos testes do Galaxy S20 FE
+- Passos: rodar `scripts/testes.sh` com 8 testes instrumentados (tarefa 0.4.1)
+- Esperado: "Instrumentados (celular): 8 testes, 0 falhas"
+- Obtido: "3 testes, 0 falhas" (todos os 8 tinham rodado e passado)
+- Causa: `contar_junit` lia só o primeiro `<testsuite>` de cada XML, mas o Gradle grava várias
+  classes de teste no mesmo XML; uma falha num grupo seguinte apareceria como "0 falhas"
+- Correção: `scripts/lib/contar-junit.sh` soma todos os `<testsuite>` de todos os XMLs
+- Teste de regressão: `scripts/verificar-repositorio.sh` (XML de exemplo com dois grupos, um
+  deles com falha); confirmado que falha com a lógica antiga
+- Teste manual: não se aplica
+- Status: corrigido

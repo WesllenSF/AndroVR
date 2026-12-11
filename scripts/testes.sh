@@ -12,6 +12,7 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
 source scripts/lib/resumo-ctest.sh
+source scripts/lib/contar-junit.sh
 
 sem_aparelho=0
 for arg in "$@"; do
@@ -35,15 +36,6 @@ registrar() {  # nome, código de saída
     if [[ "$2" == "0" ]]; then situacoes+=("ok"); else situacoes+=("FALHOU"); falhou=1; fi
 }
 
-contar_junit() {  # soma tests/failures/errors dos XMLs JUnit nas pastas informadas
-    local t=0 f=0 arq linha
-    while IFS= read -r arq; do
-        linha="$(grep -o '<testsuite [^>]*>' "$arq" | head -1)"
-        t=$((t + $(sed -n 's/.* tests="\([0-9]*\)".*/\1/p' <<<"$linha")))
-        f=$((f + $(sed -n 's/.* failures="\([0-9]*\)".*/\1/p' <<<"$linha") + $(sed -n 's/.* errors="\([0-9]*\)".*/\1/p' <<<"$linha")))
-    done < <(find "$@" -name 'TEST-*.xml' 2>/dev/null)
-    echo "$t testes, $f falhas"
-}
 
 etapa() { echo; echo "=== $1 ==="; }
 
@@ -56,7 +48,7 @@ bash scripts/verificar-repositorio.sh
 registrar "Verificações do repositório" $?
 
 etapa "1/3 Unitários Kotlin (PC)"
-./gradlew test --console=plain -q --warning-mode=none
+./gradlew test --continue --console=plain -q --warning-mode=none
 codigo=$?
 registrar "Unitários Kotlin (PC): $(contar_junit app/build/test-results core/build/test-results)" $codigo
 
@@ -81,12 +73,36 @@ else
     else
         estado="$(adb devices | awk 'NR>1 && $2=="device"{print "device"; exit}')"
     fi
+    bloqueado=0
+    if [[ "$estado" == "device" ]]; then
+        # Compila e instala antes: isso leva minutos e a tela apagaria no meio.
+        ./gradlew assembleDebug assembleDebugAndroidTest --console=plain -q --warning-mode=none
+        # Tela ligada só durante os testes; a configuração original volta no fim (trap).
+        tela_original="$(adb shell settings get global stay_on_while_plugged_in 2>/dev/null | tr -d '\r')"
+        restaurar_tela() {
+            [[ -n "${tela_original:-}" ]] && adb shell settings put global stay_on_while_plugged_in "$tela_original" >/dev/null 2>&1
+        }
+        trap restaurar_tela EXIT
+        adb shell svc power stayon true >/dev/null 2>&1
+        # Com a tela apagada ou bloqueada o Android não gira para paisagem e os testes de tela
+        # falham sem motivo real: acorda a tela e tenta dispensar o bloqueio (sem senha).
+        adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+        adb shell wm dismiss-keyguard >/dev/null 2>&1
+        sleep 2
+        adb shell dumpsys window 2>/dev/null | grep -q "isKeyguardShowing=true" && bloqueado=1
+    fi
     if [[ "$estado" != "device" ]]; then
         echo "Nenhum aparelho autorizado no adb. Conecte o celular ou use --sem-aparelho."
         registrar "Instrumentados (celular): sem aparelho" 1
+    elif [[ $bloqueado == 1 ]]; then
+        echo "O celular está com a tela bloqueada (senha/PIN/padrão). Desbloqueie e rode de novo."
+        registrar "Instrumentados (celular): tela bloqueada" 1
     else
-        ./gradlew connectedDebugAndroidTest --console=plain -q --warning-mode=none
+        ./gradlew connectedDebugAndroidTest --continue --console=plain -q --warning-mode=none
         codigo=$?
+        # O Gradle desinstala o app depois dos testes: reinstala para ele continuar no celular.
+        apk="$(ls -t APK/AndroVR-*-debug.apk 2>/dev/null | head -1)"
+        [[ -n "$apk" ]] && adb install -r "$apk" >/dev/null 2>&1
         registrar "Instrumentados (celular): $(contar_junit app/build/outputs/androidTest-results core/build/outputs/androidTest-results)" $codigo
     fi
 fi

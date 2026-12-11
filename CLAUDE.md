@@ -89,6 +89,11 @@ profundidade simulada, mãos, driver de PC) é módulo opcional, carregado só q
 - **Suíte inteira: `scripts/testes.sh`** (Kotlin no PC, C++ no PC, instrumentados no celular,
   com resumo no fim). Sem celular: `scripts/testes.sh --sem-aparelho`. Com mais de um aparelho:
   `ANDROID_SERIAL=<IP>:5555 scripts/testes.sh`. Rodar ao fim de **toda** tarefa, antes do commit.
+  Os testes no celular exigem a **tela desbloqueada** (o S20 tem senha): a suíte acorda a tela
+  e avisa "tela bloqueada" se não conseguir; pedir ao usuário para desbloquear.
+  Durante os testes a suíte liga "permanecer ativo" e devolve o valor original no fim; depois
+  reinstala o app (o Gradle desinstala). **Nunca capturar a tela do celular sem antes conferir
+  que o app está em foco** (a captura pode mostrar dados pessoais); apagar capturas após ver.
 - **Depuração pelo Wi-Fi (pedido do usuário):** manter o S20 conectado pelo Wi-Fi
   (`adb tcpip 5555` com o cabo + `adb connect <IP-do-celular>:5555`). Não registrar o IP em
   arquivos do projeto; descobrir com `adb shell ip -f inet addr show wlan0`. Com USB e Wi-Fi
@@ -127,11 +132,10 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-11
-- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3 (todo) e 0.5.7. BUG-001 a BUG-003 corrigidos.
+- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3 (todo), 0.4.1 e 0.5.7. BUG-001 a BUG-005 corrigidos.
 - Cardboard integrado: o app calcula o campo de visão do Cardboard V1 no S20 (40° por lado).
 - BUG-001 corrigido (contexto do Cardboard).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11.
-- Próxima tarefa: 0.4.1 (atividade em tela cheia, paisagem, tela ligada, tamanho real da tela).
-- Pendente: rodar os testes instrumentados no S20 (não rodaram após 0.3.5/BUG-002/BUG-003
-  porque o S20 saiu da rede; as mudanças não tocam no app).
+- 0.4.1 concluída: `TelaVr` (tela cheia imersiva, paisagem fixa, tela ligada, tamanho real).
+- Próxima tarefa: 0.4.2 (contexto OpenGL ES 3.0 no C++ com EGL e laço de renderização).
 - Pendente: 0.2.7 no Redmi (o S20 já funciona por USB e Wi-Fi) quando ele for conectado.

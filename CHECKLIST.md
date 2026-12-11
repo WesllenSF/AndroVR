@@ -42,7 +42,7 @@ reais medidos para confirmar as metas.
 - [x] 0.3.6 Script único para rodar a suíte inteira localmente — `scripts/testes.sh` (`--sem-aparelho` para só o PC)
 
 ### 0.4 Núcleo mínimo
-- [ ] 0.4.1 Atividade em tela cheia, paisagem, tela sempre ligada, sem barras do sistema (usar o tamanho real da tela: hoje `displayMetrics` dá 2312 em vez de 2400 no S20)
+- [x] 0.4.1 Atividade em tela cheia, paisagem, tela sempre ligada, sem barras do sistema — `TelaVr.kt`; tamanho real 2400 x 1080 no S20
 - [ ] 0.4.2 Contexto OpenGL ES 3.0 no C++ (EGL) com laço de renderização próprio
 - [ ] 0.4.3 Renderizador estéreo: cena de teste desenhada uma vez por olho
 - [ ] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)

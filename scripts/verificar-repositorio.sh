@@ -28,5 +28,23 @@ confere_resumo "100% tests passed out of 13" "13 testes, 0 falhas"
 confere_resumo "85% tests passed, 2 tests failed out of 13" "13 testes, 2 falhas"
 confere_resumo "ninja: build stopped: subcommand failed." ""
 
-[[ $erros == 0 ]] && echo "Repositório ok (scripts executáveis, resumo do ctest)."
+# BUG-005: um XML JUnit pode ter vários <testsuite>; todos têm que ser somados.
+source scripts/lib/contar-junit.sh
+pasta_junit="$(mktemp -d)"
+cat > "$pasta_junit/TEST-exemplo.xml" <<'XML'
+<testsuites>
+<testsuite name="A" tests="1" failures="0" errors="0" skipped="0">
+</testsuite>
+<testsuite name="B" tests="4" failures="1" errors="1" skipped="0">
+</testsuite>
+</testsuites>
+XML
+obtido="$(contar_junit "$pasta_junit")"
+rm -rf "$pasta_junit"
+if [[ "$obtido" != "5 testes, 2 falhas" ]]; then
+    echo "BUG-005: contagem JUnit errada: obtido \"$obtido\", esperado \"5 testes, 2 falhas\""
+    erros=1
+fi
+
+[[ $erros == 0 ]] && echo "Repositório ok (scripts executáveis, resumo do ctest, contagem JUnit)."
 exit $erros

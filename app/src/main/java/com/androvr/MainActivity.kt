@@ -6,21 +6,27 @@ import android.util.Log
 import android.view.Gravity
 import android.widget.TextView
 import com.androvr.core.Nucleo
-import com.androvr.core.TamanhoTela
 
-/** Tela inicial provisória (fase 0): só confirma que o app compila e abre. */
+/** Tela inicial provisória (fase 0): confirma núcleo, Cardboard e tela cheia em paisagem. */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        TelaVr.aplicar(this)
         Nucleo.iniciarCardboard(this)
-        val metricas = resources.displayMetrics
-        val tela = TamanhoTela(metricas.widthPixels, metricas.heightPixels).emPaisagem()
+        val tela = TelaVr.tamanhoReal(this)
         val fov = Nucleo.testeCardboard(tela.largura, tela.altura)
-        Log.i("AndroVR", "Cardboard FOV olho esquerdo (${tela.largura} x ${tela.altura}): $fov")
+        Log.i("AndroVR", "Tela ${tela.largura} x ${tela.altura}; Cardboard FOV olho esquerdo: $fov")
         setContentView(TextView(this).apply {
-            text = "${getString(R.string.app_name)}\nnúcleo ${Nucleo.versao()}\nCardboard FOV: $fov"
+            text = "${getString(R.string.app_name)}\nnúcleo ${Nucleo.versao()}\n" +
+                "tela ${tela.largura} x ${tela.altura}\nCardboard FOV: $fov"
             textSize = 32f
             gravity = Gravity.CENTER
         })
+    }
+
+    override fun onWindowFocusChanged(temFoco: Boolean) {
+        super.onWindowFocusChanged(temFoco)
+        // Depois de um aviso ou de deslizar as barras, volta para a tela cheia.
+        if (temFoco) TelaVr.aplicar(this)
     }
 }
