@@ -30,7 +30,7 @@ reais medidos para confirmar as metas.
 - [x] 0.2.4 Módulos: `app` (Kotlin) e `core` (C++ via CMake/NDK), ABIs `arm64-v8a` e `armeabi-v7a` — C++20, STL estática; `cpp/nucleo` (portátil) + `cpp/android` (JNI)
 - [x] 0.2.5 Ponte JNI Kotlin ↔ C++ funcionando (chamada de teste) — confirmado no S20
 - [x] 0.2.6 Compilar o Cardboard SDK (fonte do GitHub) e integrar ao projeto — v1.36.0 em `third_party/cardboard`, sem Vulkan/Unity; testado no S20
-- [~] 0.2.7 `adb` instala e roda no R e no S (depuração USB e Wi-Fi) — S por USB e Wi-Fi ok; falta R
+- [x] 0.2.7 `adb` instala e roda no R e no S (depuração USB e Wi-Fi)
 
 ### 0.3 Testes e integração contínua
 - [x] 0.3.1 Testes unitários Kotlin (JUnit) rodando no PC — `./gradlew test`
@@ -45,7 +45,7 @@ reais medidos para confirmar as metas.
 - [x] 0.4.1 Atividade em tela cheia, paisagem, tela sempre ligada, sem barras do sistema — `TelaVr.kt`; tamanho real 2400 x 1080 no S20
 - [x] 0.4.2 Contexto OpenGL ES 3.0 no C++ (EGL) com laço de renderização próprio — `LacoRenderizacao`; S20: ES 3.2, 60 qps
 - [x] 0.4.3 Renderizador estéreo: cena de teste desenhada uma vez por olho — imagem fora da tela com os 2 olhos lado a lado, IPD 64 mm, `EstereoTest` mede a disparidade
-- [ ] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)
+- [x] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)
 - [ ] 0.4.5 Rastreamento 3DoF: fusão de sensores (`GAME_ROTATION_VECTOR`), recentralizar
 - [ ] 0.4.6 Verificação de requisitos mínimos na abertura (Android 8, GL ES 3.0, giroscópio)
 - [ ] 0.4.7 Detecção de RAM total e base da **regra de memória** (aviso para recursos de 4 GB em aparelhos de 3 GB)

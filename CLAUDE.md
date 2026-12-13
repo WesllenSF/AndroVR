@@ -33,8 +33,18 @@ profundidade simulada, mãos, driver de PC) é módulo opcional, carregado só q
   aparelho de 3 GB, avisar antes de ligar e deixar o usuário decidir.
 
 ## Aparelhos
-- **Redmi Note 8** (4 GB, Snapdragon 665, Android 11/MIUI): referência. Metas de desempenho
-  só valem medidas nele.
+- **Redmi Note 8** (4 GB, Snapdragon 665/Adreno 610 com multiview, Android 10/MIUI 12,
+  tela 2340 × 1080): referência. Metas de desempenho só valem medidas nele.
+  MIUI: nas opções do desenvolvedor ficam ligados "Instalar via USB" e "Depuração USB
+  (configurações de segurança)", e **desligada** a "Ativar otimização MIUI" (desligada em
+  2026-12-12, decisão do usuário). Mesmo assim, **toda instalação pelo adb (nova ou
+  atualização) abre uma janela de confirmação** que some em ~10 s; sem o toque em "Instalar"
+  ela falha com `INSTALL_FAILED_USER_RESTRICTED` (sem root não há como evitar). Decisão do
+  usuário (2026-12-12): a suíte roda no Redmi com ele tocando em "Instalar" (~4 vezes por
+  execução: app, testes do app, testes do core e a reinstalação no fim) — **avisar antes de
+  rodar** para ele estar com o celular na mão. A trava de abrir telas pelos testes é tratada
+  pelo `ExecutorTestes` (BUG-007). Tempo de tela em 30 min. O cabo USB dele é instável: usar
+  o adb pelo Wi-Fi.
 - **Galaxy S20 FE** (SM-G781B, Snapdragon 865/Adreno 650, 6 GB, Android 13): secundário,
   para desenvolver funcionalidades.
 
@@ -139,11 +149,18 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 `198.51.100.x` ou `203.0.113.x`. PIN de pareamento do Apollo nunca vai para log nem commit.
 
 ## Estado atual
-- Data: 2026-12-11
-- Fase: 0. Concluídos 0.1, 0.2.1 a 0.2.6, 0.3 (todo), 0.4.1 a 0.4.3 e 0.5.7. BUG-001 a BUG-005 corrigidos.
-- Cardboard integrado: o app calcula o campo de visão do Cardboard V1 no S20 (40° por lado).
-- BUG-001 corrigido (contexto do Cardboard).
-- Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11.
-- 0.4.3 concluída: estéreo lado a lado no S20; disparidade do cubo a 1 m ~45 px.
-- Próxima tarefa: 0.4.4 (multiview quando o aparelho suportar, com detecção e alternativa).
-- Pendente: 0.2.7 no Redmi (o S20 já funciona por USB e Wi-Fi) quando ele for conectado.
+- Data: 2026-12-12
+- Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4.1 a 0.4.4 e 0.5.7. BUG-001 a BUG-008 corrigidos.
+- Próxima tarefa: 0.4.5 (rastreamento 3DoF).
+- Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
+- Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
+  no Redmi.
+- 0.4.3: estéreo lado a lado no S20; disparidade do cubo a 1 m ~45 px.
+- 0.4.4: multiview com detecção e alternativa (`nucleo/modo_estereo.*`); a Adreno 610 do Redmi
+  tem multiview. Suíte completa (21 instrumentados) passou no Redmi; no S20 ainda não rodou com
+  o multiview.
+- Ícone do app (óculos VR em degradê, vetorial adaptativo) aprovado pelo usuário em 2026-12-12.
+- 0.2.7 concluída: Redmi instala e roda por USB e Wi-Fi.
+- BUG-006 a 008 (suíte no Redmi/MIUI): detecção de tela bloqueada no Android 10, tempo de tela
+  durante os testes, trava do MIUI de abrir telas (`ExecutorTestes`) e módulo sem testes.
+- O adb pelo Wi-Fi cai com frequência quando o S20 dorme; com o cabo USB ligado junto é mais estável.
