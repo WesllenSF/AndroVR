@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frente do ícone: óculos VR em branco, com as lentes vazadas (mostram o fundo).
+     Tudo dentro da zona segura de 66 dp do ícone adaptativo (21 a 87). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Alças laterais -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M22,49h5v10h-5z M81,49h5v10h-5z" />
+    <!-- Corpo com recorte do nariz e lentes vazadas -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38,38H70A12,12 0,0 1,82 50V58A12,12 0,0 1,70 70H63C60,70 58.5,63 54,63C49.5,63 48,70 45,70H38A12,12 0,0 1,26 58V50A12,12 0,0 1,38 38Z M34.5,53a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M60.5,53a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z" />
+</vector>
