@@ -46,5 +46,41 @@ if [[ "$obtido" != "5 testes, 2 falhas" ]]; then
     erros=1
 fi
 
-[[ $erros == 0 ]] && echo "Repositório ok (scripts executáveis, resumo do ctest, contagem JUnit)."
+# BUG-006: cada versão do Android mostra a tela de bloqueio de um jeito no dumpsys.
+source scripts/lib/tela-bloqueada.sh
+confere_bloqueio() {  # descrição, saída do dumpsys, esperado (sim/não)
+    local obtido="não"
+    tela_bloqueada <<<"$2" && obtido="sim"
+    if [[ "$obtido" != "$3" ]]; then
+        echo "BUG-006: tela bloqueada errado para $1: obtido \"$obtido\", esperado \"$3\""
+        erros=1
+    fi
+}
+confere_bloqueio "Android 13 bloqueado" "    isKeyguardShowing=true isKeyguardOccluded=false" "sim"
+confere_bloqueio "Android 13 livre" "    isKeyguardShowing=false isKeyguardOccluded=false" "não"
+# Amostras do Redmi Note 8 (Android 10, MIUI 12). Desbloqueado, o MIUI deixa
+# showingAndNotOccluded=true preso: não pode contar como bloqueado.
+confere_bloqueio "Android 10 bloqueado" $'      showing=true\n      showingAndNotOccluded=true\n      deviceHasKeyguard=true\n      KeyguardStateMonitor\n        mIsShowing=true' "sim"
+confere_bloqueio "Android 10 livre (MIUI)" $'      showing=false\n      showingAndNotOccluded=true\n      deviceHasKeyguard=true\n      KeyguardStateMonitor\n        mIsShowing=false' "não"
+
+# BUG-008: um módulo sem nenhum teste instrumentado no resultado tem que fazer a suíte falhar.
+source scripts/lib/contar-junit.sh
+source scripts/lib/conferir-modulos.sh
+pasta_mod="$(mktemp -d)"
+mkdir -p "$pasta_mod/app" "$pasta_mod/core"
+echo '<testsuite name="A" tests="3" failures="0" errors="0">' > "$pasta_mod/app/TEST-x.xml"
+saida_mod="$(conferir_modulos "$pasta_mod/app" "$pasta_mod/core")"
+codigo_mod=$?
+if [[ $codigo_mod == 0 || "$saida_mod" != *core* || "$saida_mod" == *app* ]]; then
+    echo "BUG-008: módulo sem testes não foi acusado (código $codigo_mod, saída \"$saida_mod\")"
+    erros=1
+fi
+echo '<testsuite name="B" tests="2" failures="0" errors="0">' > "$pasta_mod/core/TEST-y.xml"
+if ! conferir_modulos "$pasta_mod/app" "$pasta_mod/core" >/dev/null; then
+    echo "BUG-008: módulos com testes foram acusados como vazios"
+    erros=1
+fi
+rm -rf "$pasta_mod"
+
+[[ $erros == 0 ]] && echo "Repositório ok (scripts executáveis, resumo do ctest, contagem JUnit, tela bloqueada, módulos sem testes)."
 exit $erros

@@ -100,3 +100,62 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   deles com falha); confirmado que falha com a lógica antiga
 - Teste manual: não se aplica
 - Status: corrigido
+
+## BUG-006: suíte não percebe a tela bloqueada no Android 10 e os testes travam
+- Data: 2026-12-12
+- Aparelho / Android: Redmi Note 8 (Android 10, MIUI 12), adb pelo Wi-Fi, sem carregar
+- Passos: rodar `scripts/testes.sh` no Redmi pelo Wi-Fi; a tela apaga e bloqueia (senha)
+  enquanto o Gradle compila
+- Esperado: a suíte acorda a tela e, se ela continuar bloqueada, avisa "tela bloqueada"
+- Obtido: a suíte acorda a tela, não percebe o bloqueio e começa os testes atrás da tela de
+  bloqueio; ficaram 17 minutos parados sem rodar nenhum teste
+- Causa: a detecção procurava `isKeyguardShowing=true` no `dumpsys window`, que o Android 10
+  não escreve (lá o bloqueio aparece como `mIsShowing=true` em `dumpsys window policy`; o
+  `showingAndNotOccluded` não serve, porque no MIUI fica `true` depois de desbloquear). Além disso, "permanecer ativo" só vale com o celular carregando:
+  pelo Wi-Fi sem cabo a tela apaga no tempo normal (5 min no Redmi) mesmo durante os testes
+- Correção: `scripts/lib/tela-bloqueada.sh` reconhece os dois formatos; durante a compilação e
+  os testes a suíte também aumenta o tempo para a tela apagar (30 min) e devolve o valor
+  original no fim
+- Teste de regressão: `scripts/verificar-repositorio.sh` (amostras do `dumpsys` do Android 10 e
+  do 13, bloqueado e desbloqueado); confirmado que falha com a lógica antiga
+- Teste manual: não se aplica
+- Status: corrigido
+
+## BUG-007: no MIUI os testes instrumentados travam sem abrir o app
+- Data: 2026-12-12
+- Aparelho / Android: Redmi Note 8 (Android 10, MIUI 12)
+- Passos: rodar `scripts/testes.sh` (ou `connectedDebugAndroidTest`) no Redmi desbloqueado
+- Esperado: cada teste abre a `MainActivity` e termina em poucos segundos
+- Obtido: o primeiro teste (`Bug001CardboardContextoTest`) fica parado indefinidamente; a tela
+  do app nunca aparece. Log do sistema: `MIUILOG- Permission Denied Activity ... com.androvr`
+- Causa: o MIUI tem uma permissão própria, "Exibir janelas pop-up ao executar em segundo plano"
+  (operação interna `MIUIOP(10021)`), que vem negada. O teste abre a tela a partir de um
+  processo sem janela visível e o MIUI descarta o pedido sem erro. A permissão é zerada a cada
+  instalação (inclusive por cima, `install -r`), então não dá para liberá-la antes da suíte
+- Correção: executor de testes próprio (`ExecutorTestes`), que libera a operação com
+  `appops set com.androvr 10021 allow` (permissão de shell) antes de rodar os testes; fora do
+  MIUI o comando não tem efeito
+- Teste de regressão: `app/src/androidTest/java/com/androvr/Bug007MiuiSegundoPlanoTest.kt`
+  (no MIUI, confere que a operação não está negada — com a "Otimização MIUI" desligada ela nem
+  existe; em outros aparelhos é pulado). Confirmado que falha sem a correção (estado `ignore`)
+- Teste manual: não se aplica
+- Status: corrigido
+
+## BUG-008: suíte dizia "OK" sem rodar os testes do core no celular
+- Data: 2026-12-12
+- Aparelho / Android: Redmi Note 8 (Android 10, MIUI 12), adb pelo Wi-Fi
+- Passos: rodar `scripts/testes.sh` no Redmi
+- Esperado: os testes instrumentados do `app` e do `core` rodam, ou a suíte falha
+- Obtido: "SUÍTE OK" com 19 testes, todos do `app`; os 2 do `core`
+  (`GradeCalibracaoReferenciaTest`) não rodaram. No log: `Failed to install APK
+  core-debug-androidTest.apk ... INSTALL_FAILED_USER_RESTRICTED`
+- Causa: no MIUI (com a "Otimização MIUI" ligada), toda instalação feita pelo adb
+  (`adb install` ou `pm install`) pede confirmação na tela e é cancelada sem ela. O Gradle
+  registra o erro mas termina com código 0, e a suíte só olhava o total de testes somado
+- Correção: a suíte falha quando algum módulo não tem nenhum teste instrumentado no resultado
+  (`scripts/lib/conferir-modulos.sh`). No Redmi, desligar "Ativar otimização MIUI" nas opções
+  do desenvolvedor para as instalações passarem sem confirmação
+- Teste de regressão: `scripts/verificar-repositorio.sh` (pastas de resultado de exemplo, uma
+  delas vazia); confirmado que falha com a lógica antiga
+- Teste manual: não se aplica
+- Status: corrigido
