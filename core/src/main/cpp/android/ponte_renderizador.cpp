@@ -42,16 +42,24 @@ Java_com_androvr_core_Renderizador_nativoInfoTexto(JNIEnv* env, jclass) {
     return resultado;
 }
 
-// [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura]
+// [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura, modoAtivo, multiviewDisponivel]
 extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
     const auto i = LacoRenderizacao::instancia().info();
-    const jdouble valores[7] = {static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor),
+    const jdouble valores[9] = {static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor),
                                 i.qps, i.piorQuadroMs, static_cast<jdouble>(i.quadros),
-                                static_cast<jdouble>(i.largura), static_cast<jdouble>(i.altura)};
-    jdoubleArray resultado = env->NewDoubleArray(7);
-    env->SetDoubleArrayRegion(resultado, 0, 7, valores);
+                                static_cast<jdouble>(i.largura), static_cast<jdouble>(i.altura),
+                                static_cast<jdouble>(static_cast<int>(i.modoAtivo)),
+                                i.multiviewDisponivel ? 1.0 : 0.0};
+    jdoubleArray resultado = env->NewDoubleArray(9);
+    env->SetDoubleArrayRegion(resultado, 0, 9, valores);
     return resultado;
+}
+
+// 0 = automático, 1 = sequencial, 2 = multiview (androvr::ModoEstereo)
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoDefinirModoEstereo(JNIEnv*, jclass, jint modo) {
+    LacoRenderizacao::instancia().definirModoEstereo(static_cast<androvr::ModoEstereo>(modo));
 }
 
 // Imagem dos dois olhos do próximo quadro: [byte[] RGBA de cima para baixo, int[]{largura, altura}],

@@ -3,6 +3,20 @@ package com.androvr.core
 import android.view.Surface
 import android.view.SurfaceHolder
 
+/** Como os dois olhos são desenhados (mesmos valores de androvr::ModoEstereo no C++). */
+enum class ModoEstereo(val codigo: Int) {
+    /** Multiview se o aparelho suportar, senão sequencial (padrão). */
+    AUTOMATICO(0),
+    /** Um olho de cada vez; funciona em qualquer aparelho. */
+    SEQUENCIAL(1),
+    /** Os dois olhos numa passada só (GL_OVR_multiview); sem suporte, cai no sequencial. */
+    MULTIVIEW(2);
+
+    companion object {
+        fun doCodigo(codigo: Int) = entries.first { it.codigo == codigo }
+    }
+}
+
 /** Informações do renderizador nativo, para o painel de diagnóstico e os testes. */
 data class InfoRenderizador(
     val versaoGl: String,
@@ -14,6 +28,9 @@ data class InfoRenderizador(
     val quadros: Long,
     val largura: Int,
     val altura: Int,
+    /** Modo em uso de fato (nunca AUTOMATICO). */
+    val modoAtivo: ModoEstereo,
+    val multiviewDisponivel: Boolean,
 )
 
 /** Imagem RGBA (de cima para baixo) dos dois olhos lado a lado. */
@@ -43,6 +60,9 @@ class Renderizador : SurfaceHolder.Callback {
     fun pausar() = nativoPausar()
     fun encerrar() = nativoEncerrar()
 
+    /** Escolhe como desenhar os dois olhos; vale a partir do próximo quadro. */
+    fun definirModoEstereo(modo: ModoEstereo) = nativoDefinirModoEstereo(modo.codigo)
+
     /** Imagem dos dois olhos do próximo quadro; null se não chegar em [limiteMs]. */
     fun capturarOlhos(limiteMs: Int = 2000): ImagemOlhos? {
         val r = nativoCapturarOlhos(limiteMs) ?: return null
@@ -58,6 +78,8 @@ class Renderizador : SurfaceHolder.Callback {
             glMaior = n[0].toInt(), glMenor = n[1].toInt(),
             qps = n[2], piorQuadroMs = n[3], quadros = n[4].toLong(),
             largura = n[5].toInt(), altura = n[6].toInt(),
+            modoAtivo = ModoEstereo.doCodigo(n[7].toInt()),
+            multiviewDisponivel = n[8] != 0.0,
         )
     }
 
@@ -70,5 +92,6 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoInfoTexto(): Array<String>
         @JvmStatic external fun nativoInfoNumeros(): DoubleArray
         @JvmStatic external fun nativoCapturarOlhos(limiteMs: Int): Array<Any>?
+        @JvmStatic external fun nativoDefinirModoEstereo(modo: Int)
     }
 }

@@ -27,8 +27,8 @@ class MainActivity : Activity() {
         override fun run() {
             val i = renderizador.info()
             texto.text = resumoInicial + String.format(
-                Locale.ROOT, " | OpenGL ES %d.%d | %.0f qps | pior quadro %.1f ms | %s",
-                i.glMaior, i.glMenor, i.qps, i.piorQuadroMs, i.placa,
+                Locale.ROOT, " | OpenGL ES %d.%d | %s | %.0f qps | pior quadro %.1f ms | %s",
+                i.glMaior, i.glMenor, i.modoAtivo.name.lowercase(), i.qps, i.piorQuadroMs, i.placa,
             )
             atualizador.postDelayed(this, 500)
         }

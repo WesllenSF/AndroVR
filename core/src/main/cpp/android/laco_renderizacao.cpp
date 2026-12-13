@@ -84,6 +84,11 @@ InfoRenderizacao LacoRenderizacao::info() {
     return copia;
 }
 
+void LacoRenderizacao::definirModoEstereo(ModoEstereo modo) {
+    std::unique_lock trava(mutex_);
+    modoPedido_ = modo;
+}
+
 bool LacoRenderizacao::capturarOlhos(int limiteMs, Imagem* saida) {
     std::unique_lock trava(mutex_);
     capturaPedida_ = true;
@@ -122,6 +127,7 @@ void LacoRenderizacao::executar() {
             }
             largura = egl_.largura();
             altura = egl_.altura();
+            estereo_.definirModo(modoPedido_);
             info_.largura = largura;
             info_.altura = altura;
             if (!informacoesLidas) {
@@ -158,6 +164,8 @@ void LacoRenderizacao::executar() {
 
         std::unique_lock trava(mutex_);
         contador_.registrar(agoraNs());
+        info_.modoAtivo = estereo_.modoAtivo();
+        info_.multiviewDisponivel = estereo_.suporte().disponivel();
         if (!ok) egl_.destruirSuperficie();  // espera uma nova superfície
     }
     estereo_.esquecerRecursos();  // o contexto vai ser destruído junto com eles

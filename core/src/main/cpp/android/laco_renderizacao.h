@@ -12,6 +12,7 @@
 #include "android/renderizador_estereo.h"
 #include "nucleo/contador_quadros.h"
 #include "nucleo/imagem.h"
+#include "nucleo/modo_estereo.h"
 
 namespace androvr {
 
@@ -22,6 +23,8 @@ struct InfoRenderizacao {
     double qps = 0, piorQuadroMs = 0;
     int64_t quadros = 0;
     int largura = 0, altura = 0;
+    ModoEstereo modoAtivo = ModoEstereo::Sequencial;
+    bool multiviewDisponivel = false;
 };
 
 /**
@@ -43,6 +46,9 @@ public:
 
     InfoRenderizacao info();
 
+    /** Como desenhar os dois olhos (padrão: automático). Vale a partir do próximo quadro. */
+    void definirModoEstereo(ModoEstereo modo);
+
     /**
      * Pede a imagem dos dois olhos do próximo quadro (lado a lado, de cima para baixo) e espera
      * até [limiteMs]. Usado nos testes e, no futuro, na captura de tela do VR.
@@ -60,6 +66,7 @@ private:
     uint64_t versaoJanela_ = 0;    // muda a cada superfície criada/destruída
     uint64_t versaoAplicada_ = 0;  // última versão tratada pela linha de renderização
     bool pausado_ = false;
+    ModoEstereo modoPedido_ = ModoEstereo::Automatico;
     bool sair_ = false;
 
     ContextoEgl egl_;              // só usado pela linha de renderização

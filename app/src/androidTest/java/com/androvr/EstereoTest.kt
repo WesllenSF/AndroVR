@@ -3,6 +3,7 @@ package com.androvr
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.androvr.core.ImagemOlhos
+import com.androvr.core.ModoEstereo
 import com.androvr.core.Renderizador
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -32,15 +33,21 @@ class EstereoTest {
     private val vermelho = { c: IntArray -> c[0] > 150 && c[1] < 60 && c[2] < 60 }
     private val amarelo = { c: IntArray -> c[0] > 150 && c[1] > 150 && c[2] < 80 }
 
-    private fun capturar(): ImagemOlhos {
+    private fun capturar(modo: ModoEstereo = ModoEstereo.AUTOMATICO): ImagemOlhos {
         lateinit var renderizador: Renderizador
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             cenario.onActivity { renderizador = it.renderizador }
-            val fim = System.currentTimeMillis() + 5000
-            while (renderizador.info().quadros < 5 && System.currentTimeMillis() < fim) Thread.sleep(50)
-            val img = renderizador.capturarOlhos(3000)
-            assertNotNull("captura não chegou", img)
-            return img!!
+            try {
+                renderizador.definirModoEstereo(modo)
+                val fim = System.currentTimeMillis() + 5000
+                val inicio = renderizador.info().quadros
+                while (renderizador.info().quadros < inicio + 5 && System.currentTimeMillis() < fim) Thread.sleep(50)
+                val img = renderizador.capturarOlhos(3000)
+                assertNotNull("captura não chegou", img)
+                return img!!
+            } finally {
+                renderizador.definirModoEstereo(ModoEstereo.AUTOMATICO)
+            }
         }
     }
 
@@ -56,8 +63,15 @@ class EstereoTest {
     }
 
     @Test
-    fun objetoPertoTemMaisDeslocamentoEntreOsOlhosQueObjetoLonge() {
-        val img = capturar()
+    fun profundidadeCertaNoModoSequencial() = verificarProfundidade(capturar(ModoEstereo.SEQUENCIAL))
+
+    @Test
+    fun profundidadeCertaNoModoMultiview() = verificarProfundidade(capturar(ModoEstereo.MULTIVIEW))
+
+    @Test
+    fun objetoPertoTemMaisDeslocamentoEntreOsOlhosQueObjetoLonge() = verificarProfundidade(capturar())
+
+    private fun verificarProfundidade(img: ImagemOlhos) {
         val vermelhoEsq = centro(img, 0, vermelho)!!
         val vermelhoDir = centro(img, 1, vermelho)!!
         val amareloEsq = centro(img, 0, amarelo)!!
