@@ -83,7 +83,9 @@ Objetivo: o primeiro uso termina com a imagem alinhada nos dois olhos.
 ### 1.1 Entradas básicas
 - [x] 1.1.1 Leitura do botão do óculos (toque na tela / ímã, conforme o modelo) — não se aplica: o VRBOX do usuário não tem botão (2026-12-14); dentro do óculos o controle é o joystick (e as mãos, módulo opcional da fase 5). O toque segurado 1 s (recentralizar) continua valendo com o celular fora do óculos
 - [x] 1.1.2 Joystick Bluetooth/USB: botões e analógicos (`InputDevice`/`KeyEvent`/`MotionEvent`) — `EstadoControle` (botões, analógicos com zona morta, gatilhos, setas por tecla ou chapéu); B/voltar do controle não fecha o app; linha "controle:" no painel de diagnóstico; testado com eventos injetados (controle de verdade: TM-005)
-- [ ] 1.1.3 Mapeamento de botões configurável e tela de teste de controle
+- [x] 1.1.3 Mapeamento de botões configurável e tela de teste de controle
+  - Padrão (nomes PlayStation, troca para Xbox): ✕ seleciona, ◯ volta, Options menu, segurar
+    Options 1 s recentraliza. Na tela de Configurações, com teste ao vivo. Teste manual TM-006
 
 ### 1.2 Distorção e perfil
 - [ ] 1.2.1 Modelo de dados do perfil: deslocamento H/V por olho, IPD, distância entre lentes, k1/k2, campo de visão, máscara das bordas, deslocamento da câmera

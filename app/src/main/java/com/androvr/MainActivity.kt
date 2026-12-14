@@ -30,7 +30,8 @@ import java.util.Locale
 /**
  * Tela provisória da fase 0: desenho OpenGL ES em C++ ocupando a tela inteira; por cima, o
  * painel de diagnóstico (se ligado nas configurações) e a engrenagem que abre as configurações.
- * Segurar o toque na tela (o botão do óculos) por 1 s recentraliza a visão. Na abertura, confere
+ * Segurar o toque na tela por 1 s (ou o botão do joystick escolhido, padrão Options) recentraliza
+ * a visão. Na abertura, confere
  * os requisitos mínimos do aparelho e avisa se faltar algo.
  */
 class MainActivity : Activity() {
@@ -183,8 +184,46 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Estado do joystick (tarefa 1.1.2); o uso dos botões vem com o mapeamento (1.1.3). */
+    /** Estado do joystick (tarefa 1.1.2). */
     val controle = EstadoControle()
+
+    /** Botões → ações, conforme o mapeamento salvo (tarefa 1.1.3; relido ao voltar para a tela). */
+    private val interpretador = InterpretadorControle(MapeamentoControle())
+
+    /** Última ação do joystick (para os testes; selecionar, voltar e menu ganham uso na fase 2). */
+    @Volatile
+    var ultimaAcao: AcaoControle? = null
+        private set
+
+    private val verificarSegurar = Runnable { verificarBotoesSegurados() }
+
+    private fun verificarBotoesSegurados() {
+        executar(interpretador.verificar(SystemClock.uptimeMillis()))
+        atualizador.removeCallbacks(verificarSegurar)
+        interpretador.proximaVerificacaoMs()?.let { atualizador.postAtTime(verificarSegurar, it) }
+    }
+
+    private fun executar(acoes: List<AcaoControle>) {
+        for (acao in acoes) {
+            Log.i("AndroVR", "controle: ${acao.name.lowercase()}")
+            ultimaAcao = acao
+            if (acao == AcaoControle.RECENTRALIZAR) recentralizar()
+        }
+    }
+
+    init {
+        controle.aoMudarBotao = { botao, apertou ->
+            executar(interpretador.botao(botao, apertou, SystemClock.uptimeMillis()))
+            verificarBotoesSegurados()
+        }
+    }
+
+    /** Esquece os botões apertados sem disparar ações (app em segundo plano, controle desligado). */
+    private fun soltarControle() {
+        interpretador.soltarTudo()
+        atualizador.removeCallbacks(verificarSegurar)
+        controle.soltarTudo()
+    }
 
     /** Nome do último joystick que mandou algo; null enquanto nenhum. */
     var nomeControle: String? = null
@@ -225,7 +264,7 @@ class MainActivity : Activity() {
         override fun onInputDeviceAdded(id: Int) = Unit
         override fun onInputDeviceChanged(id: Int) = Unit
         override fun onInputDeviceRemoved(id: Int) {
-            controle.soltarTudo()
+            soltarControle()
             nomeControle = null
         }
     }
@@ -253,7 +292,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        painelLigado = Configuracoes(this).painelDiagnostico
+        val config = Configuracoes(this)
+        painelLigado = config.painelDiagnostico
+        interpretador.mapeamento = config.mapeamentoControle
         getSystemService(InputManager::class.java).registerInputDeviceListener(ouvinteControles, atualizador)
         renderizador.retomar()
         atualizador.post(atualizarTexto)
@@ -264,7 +305,7 @@ class MainActivity : Activity() {
         atualizador.removeCallbacks(verificarToqueLongo)
         toqueLongo.soltar()
         getSystemService(InputManager::class.java).unregisterInputDeviceListener(ouvinteControles)
-        controle.soltarTudo()  // os botões soltos com o app em segundo plano não chegam aqui
+        soltarControle()  // os botões soltos com o app em segundo plano não chegam aqui
         renderizador.pausar()
         super.onPause()
     }

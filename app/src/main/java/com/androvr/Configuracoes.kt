@@ -3,8 +3,8 @@ package com.androvr
 import android.content.Context
 
 /**
- * Configurações salvas do app. Por enquanto só o painel de diagnóstico; o menu completo vem
- * na tarefa 2.5.1.
+ * Configurações salvas do app: painel de diagnóstico e controle (botões e estilo dos nomes).
+ * O menu completo vem na tarefa 2.5.1.
  */
 class Configuracoes(contexto: Context) {
     private val prefs = contexto.getSharedPreferences(ARQUIVO, Context.MODE_PRIVATE)
@@ -14,11 +14,24 @@ class Configuracoes(contexto: Context) {
         get() = prefs.getBoolean(CHAVE_PAINEL, false)
         set(valor) = prefs.edit().putBoolean(CHAVE_PAINEL, valor).apply()
 
+    /** Qual botão do joystick faz cada ação (tarefa 1.1.3). */
+    var mapeamentoControle: MapeamentoControle
+        get() = MapeamentoControle.deTexto(prefs.getString(CHAVE_MAPEAMENTO, null))
+        set(valor) = prefs.edit().putString(CHAVE_MAPEAMENTO, valor.paraTexto()).apply()
+
+    /** Nomes dos botões: PlayStation (padrão, decisão do usuário) ou Xbox. */
+    var estiloControle: EstiloControle
+        get() = EstiloControle.entries.firstOrNull { it.name == prefs.getString(CHAVE_ESTILO, null) }
+            ?: EstiloControle.PLAYSTATION
+        set(valor) = prefs.edit().putString(CHAVE_ESTILO, valor.name).apply()
+
     /** Volta tudo ao padrão (usado nos testes). */
     fun limpar() = prefs.edit().clear().commit()
 
     private companion object {
         const val ARQUIVO = "configuracoes"
         const val CHAVE_PAINEL = "painel_diagnostico"
+        const val CHAVE_MAPEAMENTO = "mapeamento_controle"
+        const val CHAVE_ESTILO = "estilo_controle"
     }
 }

@@ -8,19 +8,30 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Tarefa 1.1.2: leitura do joystick na tela VR. Os eventos são injetados no sistema com a
- * origem de um controle (como chegariam de um controle Bluetooth/USB de verdade).
+ * Tarefas 1.1.2 e 1.1.3: leitura do joystick e ações dos botões na tela VR. Os eventos são
+ * injetados no sistema com a origem de um controle (como chegariam de um controle
+ * Bluetooth/USB de verdade).
  */
 @RunWith(AndroidJUnit4::class)
 class ControleTest {
     private val instrumentacao = InstrumentationRegistry.getInstrumentation()
+    private val config = Configuracoes(instrumentacao.targetContext)
+
+    @Before
+    @After
+    fun voltarAoPadrao() {
+        config.limpar()
+    }
 
     private fun injetar(evento: android.view.InputEvent) {
         assertTrue("evento não injetado", instrumentacao.uiAutomation.injectInputEvent(evento, true))
@@ -104,6 +115,67 @@ class ControleTest {
         cenario.onActivity { a ->
             assertEquals(Analogico(), a.controle.esquerdo)
             assertTrue(a.controle.pressionados.isEmpty())
+        }
+    }
+
+    private fun ultimaAcao(cenario: ActivityScenario<MainActivity>): AcaoControle? {
+        var acao: AcaoControle? = null
+        cenario.onActivity { acao = it.ultimaAcao }
+        return acao
+    }
+
+    @Test
+    fun xSelecionaNaHora() = comAtividade { cenario, _ ->
+        tecla(KeyEvent.KEYCODE_BUTTON_A, true)  // ✕
+        assertEquals(AcaoControle.SELECIONAR, ultimaAcao(cenario))
+        tecla(KeyEvent.KEYCODE_BUTTON_A, false)
+        tecla(KeyEvent.KEYCODE_BUTTON_B, true)  // ◯
+        assertEquals(AcaoControle.VOLTAR, ultimaAcao(cenario))
+        tecla(KeyEvent.KEYCODE_BUTTON_B, false)
+    }
+
+    @Test
+    fun optionsCurtoAbreOMenu() = comAtividade { cenario, _ ->
+        tecla(KeyEvent.KEYCODE_BUTTON_START, true)
+        assertNull("o menu só vale ao soltar", ultimaAcao(cenario))
+        tecla(KeyEvent.KEYCODE_BUTTON_START, false)
+        assertEquals(AcaoControle.MENU, ultimaAcao(cenario))
+    }
+
+    /** Recentralizar dentro do óculos: segurar Options 1 s (padrão escolhido pelo usuário). */
+    @Test
+    fun segurarOptionsRecentraliza() = comAtividade { cenario, _ ->
+        tecla(KeyEvent.KEYCODE_BUTTON_START, true)
+        Thread.sleep(700)
+        assertNull("recentralizou antes de 1 s", ultimaAcao(cenario))
+        Thread.sleep(600)
+        instrumentacao.waitForIdleSync()
+        assertEquals(AcaoControle.RECENTRALIZAR, ultimaAcao(cenario))
+        tecla(KeyEvent.KEYCODE_BUTTON_START, false)
+        assertEquals("soltar depois de recentralizar abriu o menu", AcaoControle.RECENTRALIZAR, ultimaAcao(cenario))
+    }
+
+    @Test
+    fun mapeamentoSalvoValeNaTelaVr() {
+        config.mapeamentoControle = MapeamentoControle().apply {
+            atribuir(AcaoControle.SELECIONAR, BotaoControle.Y)        // △
+            atribuir(AcaoControle.RECENTRALIZAR, BotaoControle.SELECT) // segurar Share
+        }
+        comAtividade { cenario, _ ->
+            tecla(KeyEvent.KEYCODE_BUTTON_A, true)
+            tecla(KeyEvent.KEYCODE_BUTTON_A, false)
+            assertNull("✕ não seleciona mais", ultimaAcao(cenario))
+            tecla(KeyEvent.KEYCODE_BUTTON_Y, true)
+            tecla(KeyEvent.KEYCODE_BUTTON_Y, false)
+            assertEquals(AcaoControle.SELECIONAR, ultimaAcao(cenario))
+            tecla(KeyEvent.KEYCODE_BUTTON_START, true)  // Options agora só abre o menu, na hora
+            assertEquals(AcaoControle.MENU, ultimaAcao(cenario))
+            tecla(KeyEvent.KEYCODE_BUTTON_START, false)
+            tecla(KeyEvent.KEYCODE_BUTTON_SELECT, true)
+            Thread.sleep(1300)
+            instrumentacao.waitForIdleSync()
+            assertEquals(AcaoControle.RECENTRALIZAR, ultimaAcao(cenario))
+            tecla(KeyEvent.KEYCODE_BUTTON_SELECT, false)
         }
     }
 }
