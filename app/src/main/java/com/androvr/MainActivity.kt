@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.SurfaceView
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.androvr.core.MemoriaAparelho
 import com.androvr.core.Nucleo
 import com.androvr.core.Renderizador
 import java.util.Locale
@@ -66,7 +67,8 @@ class MainActivity : Activity() {
         val fov = Nucleo.testeCardboard(tela.largura, tela.altura)
         Log.i("AndroVR", "Tela ${tela.largura} x ${tela.altura}; Cardboard FOV olho esquerdo: $fov")
         resumoInicial = "${getString(R.string.app_name)} | núcleo ${Nucleo.versao()} | " +
-            "tela ${tela.largura} x ${tela.altura} | Cardboard FOV: $fov"
+            "tela ${tela.largura} x ${tela.altura} | RAM ${MemoriaAparelho.doAparelho(this).gbNominais} GB | " +
+            "Cardboard FOV: $fov"
 
         val superficie = SurfaceView(this).apply {
             id = R.id.superficie_vr

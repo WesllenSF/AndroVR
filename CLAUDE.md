@@ -150,15 +150,19 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-14
-- Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4.1 a 0.4.6 e 0.5.7. BUG-001 a BUG-008 corrigidos.
-- Próxima tarefa: 0.4.7 (detecção de RAM e base da regra de memória).
+- Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4.1 a 0.4.7 e 0.5.7. BUG-001 a BUG-008 corrigidos.
+- Próxima tarefa: 0.4.8 (painel de diagnóstico simples).
+- 0.4.7: regra de memória em `core/.../RegraMemoria.kt` (`MemoriaAparelho`: RAM nominal
+  arredondando para cima o que o Android informa; recurso exige até 4 GB). Para ligar um recurso
+  pesado usar `AvisoMemoria.ligarRecurso` (avisa e deixa decidir se faltar RAM, inclusive abaixo
+  de 3 GB). A RAM não entra no aviso de requisitos da abertura (decisão do usuário). S20 = 6 GB.
 - 0.4.6: `RequisitosMinimos` (lógica pura + leitura do aparelho); faltando algo, `MainActivity`
   mostra aviso com "Fechar" / "Continuar mesmo assim" (a cena já é preparada por trás). Os testes
   trocam `MainActivity.lerRequisitos` por um aparelho fictício.
 - 0.4.5: rastreamento 3DoF com o rastreador do Cardboard (`android/rastreador_cabeca.*`, pose em
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
-- Suíte completa (31 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
+- Suíte completa (35 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

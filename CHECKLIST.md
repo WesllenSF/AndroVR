@@ -48,7 +48,7 @@ reais medidos para confirmar as metas.
 - [x] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)
 - [x] 0.4.5 Rastreamento 3DoF: fusão de sensores com o rastreador do Cardboard SDK (giroscópio + acelerômetro, correção de desvio, previsão de 50 ms, modelo de pescoço; escolhido no lugar do `GAME_ROTATION_VECTOR` em 2026-12-14), recentralizar segurando o toque 1 s
 - [x] 0.4.6 Verificação de requisitos mínimos na abertura (Android 8, GL ES 3.0, giroscópio) — se faltar algo, aviso com "Fechar" e "Continuar mesmo assim" (decisão de 2026-12-14)
-- [ ] 0.4.7 Detecção de RAM total e base da **regra de memória** (aviso para recursos de 4 GB em aparelhos de 3 GB)
+- [x] 0.4.7 Detecção de RAM total e base da **regra de memória** (aviso para recursos de 4 GB em aparelhos de 3 GB) — RAM fora do aviso de abertura; abaixo de 3 GB também só avisa (decisões de 2026-12-14)
 - [ ] 0.4.8 Painel de diagnóstico simples: qps, tempo de quadro, temperatura, bateria, memória
 
 ### 0.5 Medição nos aparelhos
