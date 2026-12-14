@@ -46,6 +46,14 @@ object PainelDiagnostico {
         return "$desempenho\n$calor\n$memoria"
     }
 
+    /** Linha do joystick (tarefa 1.1.2): nome, botões apertados e analógicos. */
+    fun linhaControle(nome: String, c: EstadoControle): String {
+        val botoes = c.pressionados.sortedBy { it.ordinal }.joinToString(" ") { it.name.lowercase() }
+        return "controle: $nome | " + (if (botoes.isEmpty()) "nenhum botão" else botoes) +
+            " | esq " + f("%+.2f", c.esquerdo.x.toDouble()) + " " + f("%+.2f", c.esquerdo.y.toDouble()) +
+            " | dir " + f("%+.2f", c.direito.x.toDouble()) + " " + f("%+.2f", c.direito.y.toDouble())
+    }
+
     /** Nome do estado térmico (valores de PowerManager.THERMAL_STATUS_*). */
     fun nomeEstadoTermico(estado: Int): String = when (estado) {
         0 -> "normal"

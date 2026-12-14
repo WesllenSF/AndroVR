@@ -49,4 +49,20 @@ class PainelDiagnosticoTest {
         assertEquals("desligando", PainelDiagnostico.nomeEstadoTermico(6))
         assertEquals("desconhecido", PainelDiagnostico.nomeEstadoTermico(42))
     }
+
+    @Test
+    fun linhaDoControle() {
+        val c = EstadoControle()
+        assertEquals(
+            "controle: Gamepad | nenhum botão | esq +0.00 +0.00 | dir +0.00 +0.00",
+            PainelDiagnostico.linhaControle("Gamepad", c),
+        )
+        c.tecla(android.view.KeyEvent.KEYCODE_BUTTON_Y, true)
+        c.tecla(android.view.KeyEvent.KEYCODE_BUTTON_A, true)
+        c.eixos { if (it == android.view.MotionEvent.AXIS_X) 1f else 0f }
+        assertEquals(
+            "controle: Gamepad | a y | esq +1.00 +0.00 | dir +0.00 +0.00",
+            PainelDiagnostico.linhaControle("Gamepad", c),
+        )
+    }
 }

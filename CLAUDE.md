@@ -150,7 +150,9 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-14
-- Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4 (todo) e 0.5.7. BUG-001 a BUG-009 corrigidos.
+- Fase: 0 quase toda (0.5.1 a 0.5.6 esperam o Redmi); fase 1 começada no S20 a pedido do usuário
+  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica) e 1.1.2. BUG-001 a BUG-010 corrigidos.
+- Próxima tarefa: 1.1.3 (mapeamento de botões configurável e tela de teste de controle).
 - Tarefa em andamento: 0.5.1 (medir qps) — S20 medido (60,3 qps, 0–0,1% atrasados); falta medir
   no Redmi. A medição é o `MedicaoQuadrosTest` (roda na suíte; números em
   `adb logcat -d -s AndroVR-Medicao`). `TelaVr` trava a tela em 60 Hz (`ModoTela`).
@@ -165,8 +167,15 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
   "AndroVR-Abertura" gravado pela `MainActivity`; a suíte roda 3 aberturas no fim). S20: 370 ms.
   Falta o Redmi.
 - 0.5.5 em andamento: ARCore instalado no S20 (1.58, pela Play Store); falta o Redmi.
+- Óculos do usuário: VRBOX **sem botão**; controle = joystick completo (ainda não tem em mãos,
+  testes com eventos injetados) e mãos pela câmera (fase 5). Recentralizar dentro do óculos vai
+  depender do joystick (1.1.3).
+- 1.1.2: `EstadoControle` (puro) + `MainActivity.dispatchKeyEvent/dispatchGenericMotionEvent`.
 - BUG-009: o laço desenha no ritmo da tela (`android/sinal_vsync.*`, Choreographer) e o
   `nucleo/controle_fila_quadros.*` pula uma atualização quando sobra quadro na fila.
+- BUG-010: o compositor do Android às vezes leva uma atualização a mais para mostrar o quadro
+  (S20 quente/fora do carregador: 48 ms até a tela em vez de 31,5), fora do controle do app. O
+  controle da fila e o teste olham só até o compositor pegar o quadro (~16 ms no S20).
 - 0.4.8: painel de diagnóstico (`PainelDiagnostico` puro + `LeitorDiagnostico`), desligado por
   padrão; liga em `ConfiguracoesActivity` (vertical), aberta pela engrenagem embaixo no meio da
   tela VR. Configurações salvas em `Configuracoes` (SharedPreferences "configuracoes"); é a base
@@ -181,7 +190,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.4.5: rastreamento 3DoF com o rastreador do Cardboard (`android/rastreador_cabeca.*`, pose em
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
-- Suíte completa (44 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
+- Suíte completa (47 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

@@ -60,3 +60,16 @@ Formato de cada item:
   em que a pose é lida até o quadro aparecer na tela (sem contar o sensor e os pixels; era ~75 ms
   antes do BUG-009)
 - Resultado da última execução: ainda não executado
+
+### TM-005: joystick de verdade
+- Aparelho / óculos: Redmi Note 8 e Galaxy S20 FE; controle completo Bluetooth ou USB (tipo
+  Xbox/PlayStation/genérico), pareado no celular
+- Passos: ligar o painel de diagnóstico (engrenagem → Configurações); abrir a tela VR; apertar
+  cada botão (A, B, X, Y, L1, R1, L2, R2, apertar os dois analógicos, Start, Select, setas) e
+  mexer os dois analógicos e os gatilhos; apertar B várias vezes; desligar o controle com um
+  botão apertado
+- Esperado: a linha "controle:" do painel mostra o nome do controle, cada botão enquanto está
+  apertado e os analógicos indo de -1 a +1 (parados, 0,00); o B nunca fecha o app; ao desligar
+  o controle, nenhum botão fica "preso" como apertado
+- Sem controle, dá para simular botões pelo adb: `adb shell input gamepad keyevent KEYCODE_BUTTON_A`
+- Resultado da última execução: ainda não executado

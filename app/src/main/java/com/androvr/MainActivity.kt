@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.hardware.input.InputManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +12,9 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
+import android.view.InputDevice
+import android.view.InputEvent
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.View
@@ -60,7 +64,8 @@ class MainActivity : Activity() {
                 texto.text = resumoInicial + String.format(
                     Locale.ROOT, "\nOpenGL ES %d.%d | %s | %s | %s\n",
                     i.glMaior, i.glMenor, i.modoAtivo.name.lowercase(), i.placa, rastreamento,
-                ) + PainelDiagnostico.texto(leitorDiagnostico.ler(i))
+                ) + PainelDiagnostico.texto(leitorDiagnostico.ler(i)) +
+                    (nomeControle?.let { "\n" + PainelDiagnostico.linhaControle(it, controle) } ?: "")
                 texto.visibility = View.VISIBLE
             } else if (recentralizou) {
                 texto.text = "visão recentralizada"
@@ -178,6 +183,53 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Estado do joystick (tarefa 1.1.2); o uso dos botões vem com o mapeamento (1.1.3). */
+    val controle = EstadoControle()
+
+    /** Nome do último joystick que mandou algo; null enquanto nenhum. */
+    var nomeControle: String? = null
+        private set
+
+    private fun ehDoControle(evento: InputEvent): Boolean {
+        val fontes = InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK
+        return evento.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
+            evento.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
+            ((evento.device?.sources ?: 0) and fontes) != 0
+    }
+
+    override fun dispatchKeyEvent(evento: KeyEvent): Boolean {
+        if (ehDoControle(evento) &&
+            (evento.action == KeyEvent.ACTION_DOWN || evento.action == KeyEvent.ACTION_UP)
+        ) {
+            // Alguns controles mandam "voltar" no lugar do B; sem tratar, ele fecharia o app.
+            val codigo = if (evento.keyCode == KeyEvent.KEYCODE_BACK) KeyEvent.KEYCODE_BUTTON_B else evento.keyCode
+            if (controle.tecla(codigo, evento.action == KeyEvent.ACTION_DOWN)) {
+                evento.device?.name?.let { nomeControle = it }
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(evento)
+    }
+
+    override fun dispatchGenericMotionEvent(evento: MotionEvent): Boolean {
+        if (evento.isFromSource(InputDevice.SOURCE_JOYSTICK) && evento.actionMasked == MotionEvent.ACTION_MOVE) {
+            controle.eixos { evento.getAxisValue(it) }
+            evento.device?.name?.let { nomeControle = it }
+            return true
+        }
+        return super.dispatchGenericMotionEvent(evento)
+    }
+
+    /** Joystick desconectado: solta os botões que estavam apertados. */
+    private val ouvinteControles = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(id: Int) = Unit
+        override fun onInputDeviceChanged(id: Int) = Unit
+        override fun onInputDeviceRemoved(id: Int) {
+            controle.soltarTudo()
+            nomeControle = null
+        }
+    }
+
     /**
      * Tempo de abertura (tarefa 0.5.4): do início do processo até o primeiro quadro da cena na
      * tela. Vai para o log uma vez por processo (etiqueta "AndroVR-Abertura"), lido pelo
@@ -202,6 +254,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         painelLigado = Configuracoes(this).painelDiagnostico
+        getSystemService(InputManager::class.java).registerInputDeviceListener(ouvinteControles, atualizador)
         renderizador.retomar()
         atualizador.post(atualizarTexto)
     }
@@ -210,6 +263,8 @@ class MainActivity : Activity() {
         atualizador.removeCallbacks(atualizarTexto)
         atualizador.removeCallbacks(verificarToqueLongo)
         toqueLongo.soltar()
+        getSystemService(InputManager::class.java).unregisterInputDeviceListener(ouvinteControles)
+        controle.soltarTudo()  // os botões soltos com o app em segundo plano não chegam aqui
         renderizador.pausar()
         super.onPause()
     }

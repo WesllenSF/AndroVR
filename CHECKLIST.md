@@ -81,8 +81,8 @@ reais medidos para confirmar as metas.
 Objetivo: o primeiro uso termina com a imagem alinhada nos dois olhos.
 
 ### 1.1 Entradas básicas
-- [ ] 1.1.1 Leitura do botão do óculos (toque na tela / ímã, conforme o modelo)
-- [ ] 1.1.2 Joystick Bluetooth/USB: botões e analógicos (`InputDevice`/`KeyEvent`/`MotionEvent`)
+- [x] 1.1.1 Leitura do botão do óculos (toque na tela / ímã, conforme o modelo) — não se aplica: o VRBOX do usuário não tem botão (2026-12-14); dentro do óculos o controle é o joystick (e as mãos, módulo opcional da fase 5). O toque segurado 1 s (recentralizar) continua valendo com o celular fora do óculos
+- [x] 1.1.2 Joystick Bluetooth/USB: botões e analógicos (`InputDevice`/`KeyEvent`/`MotionEvent`) — `EstadoControle` (botões, analógicos com zona morta, gatilhos, setas por tecla ou chapéu); B/voltar do controle não fecha o app; linha "controle:" no painel de diagnóstico; testado com eventos injetados (controle de verdade: TM-005)
 - [ ] 1.1.3 Mapeamento de botões configurável e tela de teste de controle
 
 ### 1.2 Distorção e perfil
