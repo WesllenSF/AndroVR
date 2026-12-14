@@ -2,4 +2,6 @@
 <resources>
     <item name="texto_info" type="id" />
     <item name="superficie_vr" type="id" />
+    <item name="botao_configuracoes" type="id" />
+    <item name="chave_painel_diagnostico" type="id" />
 </resources>

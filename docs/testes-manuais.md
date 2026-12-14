@@ -34,3 +34,13 @@ Formato de cada item:
   olhando, e o texto de cima mostra "visão recentralizada" por 2 s; o toque rápido não
   recentraliza
 - Resultado da última execução: ainda não executado
+
+### TM-003: painel de diagnóstico e engrenagem das configurações
+- Aparelho / óculos: Redmi Note 8 e Galaxy S20 FE; qualquer óculos Cardboard
+- Passos: fora do óculos, tocar na engrenagem (embaixo, no meio), ligar "Painel de diagnóstico"
+  e voltar; pôr no óculos e olhar para o alto; depois desligar o painel pelo mesmo caminho
+- Esperado: a engrenagem fica na divisão entre os olhos e não atrapalha a cena; com o painel
+  ligado, as três linhas (qps e tempo de quadro, temperatura e bateria, memória) aparecem no
+  alto, dá para ler sem forçar e mudam a cada meio segundo; desligado, nada fica no alto, e o
+  aviso "visão recentralizada" ainda aparece ao recentralizar
+- Resultado da última execução: ainda não executado

@@ -150,8 +150,12 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 
 ## Estado atual
 - Data: 2026-12-14
-- Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4.1 a 0.4.7 e 0.5.7. BUG-001 a BUG-008 corrigidos.
-- Próxima tarefa: 0.4.8 (painel de diagnóstico simples).
+- Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4 (todo) e 0.5.7. BUG-001 a BUG-008 corrigidos.
+- Próxima tarefa: 0.5.1 (medir qps na cena de teste).
+- 0.4.8: painel de diagnóstico (`PainelDiagnostico` puro + `LeitorDiagnostico`), desligado por
+  padrão; liga em `ConfiguracoesActivity` (vertical), aberta pela engrenagem embaixo no meio da
+  tela VR. Configurações salvas em `Configuracoes` (SharedPreferences "configuracoes"); é a base
+  da tarefa 2.5.1. Teste manual TM-003 ainda não executado.
 - 0.4.7: regra de memória em `core/.../RegraMemoria.kt` (`MemoriaAparelho`: RAM nominal
   arredondando para cima o que o Android informa; recurso exige até 4 GB). Para ligar um recurso
   pesado usar `AvisoMemoria.ligarRecurso` (avisa e deixa decidir se faltar RAM, inclusive abaixo
@@ -162,7 +166,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.4.5: rastreamento 3DoF com o rastreador do Cardboard (`android/rastreador_cabeca.*`, pose em
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
-- Suíte completa (35 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
+- Suíte completa (38 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

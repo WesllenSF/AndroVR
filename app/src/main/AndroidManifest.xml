@@ -19,5 +19,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Configurações, com o celular fora do óculos (vertical). -->
+        <activity
+            android:name=".ConfiguracoesActivity"
+            android:exported="false"
+            android:label="Configurações"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Material" />
     </application>
 </manifest>

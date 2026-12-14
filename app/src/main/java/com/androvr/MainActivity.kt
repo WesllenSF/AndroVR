@@ -2,6 +2,7 @@ package com.androvr
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -11,7 +12,10 @@ import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.SurfaceView
+import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import com.androvr.core.MemoriaAparelho
 import com.androvr.core.Nucleo
@@ -19,8 +23,8 @@ import com.androvr.core.Renderizador
 import java.util.Locale
 
 /**
- * Tela provisória da fase 0: desenho OpenGL ES em C++ ocupando a tela inteira e, por cima,
- * um texto com núcleo, tela, Cardboard e quadros por segundo.
+ * Tela provisória da fase 0: desenho OpenGL ES em C++ ocupando a tela inteira; por cima, o
+ * painel de diagnóstico (se ligado nas configurações) e a engrenagem que abre as configurações.
  * Segurar o toque na tela (o botão do óculos) por 1 s recentraliza a visão. Na abertura, confere
  * os requisitos mínimos do aparelho e avisa se faltar algo.
  */
@@ -31,19 +35,37 @@ class MainActivity : Activity() {
     private val atualizador = Handler(Looper.getMainLooper())
     private val toqueLongo = ToqueLongo(1000)
     private var avisoRecentralizadoAteMs = 0L
+    private lateinit var leitorDiagnostico: LeitorDiagnostico
+
+    /** Painel de diagnóstico ligado nas configurações (lido ao voltar para a tela). */
+    var painelLigado = false
+        private set
+
+    /**
+     * Atualiza o texto do alto a cada meio segundo: com o painel ligado, mostra o diagnóstico
+     * completo; desligado, o texto fica escondido, exceto no aviso curto de recentralizar.
+     */
     private val atualizarTexto = object : Runnable {
         override fun run() {
-            val i = renderizador.info()
-            val rastreamento = when {
-                SystemClock.uptimeMillis() < avisoRecentralizadoAteMs -> "visão recentralizada"
-                i.rastreamentoAtivo -> "3DoF"
-                else -> "sem rastreamento"
+            val recentralizou = SystemClock.uptimeMillis() < avisoRecentralizadoAteMs
+            if (painelLigado) {
+                val i = renderizador.info()
+                val rastreamento = when {
+                    recentralizou -> "visão recentralizada"
+                    i.rastreamentoAtivo -> "3DoF"
+                    else -> "sem rastreamento"
+                }
+                texto.text = resumoInicial + String.format(
+                    Locale.ROOT, "\nOpenGL ES %d.%d | %s | %s | %s\n",
+                    i.glMaior, i.glMenor, i.modoAtivo.name.lowercase(), i.placa, rastreamento,
+                ) + PainelDiagnostico.texto(leitorDiagnostico.ler(i))
+                texto.visibility = View.VISIBLE
+            } else if (recentralizou) {
+                texto.text = "visão recentralizada"
+                texto.visibility = View.VISIBLE
+            } else {
+                texto.visibility = View.GONE
             }
-            texto.text = resumoInicial + String.format(
-                Locale.ROOT, " | OpenGL ES %d.%d | %s | %.0f qps | pior quadro %.1f ms | %s | %s",
-                i.glMaior, i.glMenor, i.modoAtivo.name.lowercase(), i.qps, i.piorQuadroMs, i.placa,
-                rastreamento,
-            )
             atualizador.postDelayed(this, 500)
         }
     }
@@ -70,6 +92,7 @@ class MainActivity : Activity() {
             "tela ${tela.largura} x ${tela.altura} | RAM ${MemoriaAparelho.doAparelho(this).gbNominais} GB | " +
             "Cardboard FOV: $fov"
 
+        leitorDiagnostico = LeitorDiagnostico(this)
         val superficie = SurfaceView(this).apply {
             id = R.id.superficie_vr
             holder.addCallback(renderizador)
@@ -95,6 +118,21 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setBackgroundColor(0x80000000.toInt())
             gravity = Gravity.CENTER
+            visibility = View.GONE  // só aparece com o painel ligado ou num aviso curto
+        }
+        // Engrenagem embaixo, no meio (entre os olhos, onde o Cardboard põe a dele): abre as
+        // configurações com o celular fora do óculos.
+        val tamanhoEngrenagem = (40 * resources.displayMetrics.density).toInt()
+        val engrenagem = ImageButton(this).apply {
+            id = R.id.botao_configuracoes
+            setImageResource(R.drawable.ic_engrenagem)
+            setBackgroundColor(Color.TRANSPARENT)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            alpha = 0.6f
+            contentDescription = "Configurações"
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, ConfiguracoesActivity::class.java))
+            }
         }
         // Texto pequeno no alto, para não cobrir o centro da visão de cada olho.
         setContentView(FrameLayout(this).apply {
@@ -102,6 +140,9 @@ class MainActivity : Activity() {
             addView(texto, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            ))
+            addView(engrenagem, FrameLayout.LayoutParams(
+                tamanhoEngrenagem, tamanhoEngrenagem, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
             ))
         })
         verificarRequisitos()
@@ -143,6 +184,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        painelLigado = Configuracoes(this).painelDiagnostico
         renderizador.retomar()
         atualizador.post(atualizarTexto)
     }
