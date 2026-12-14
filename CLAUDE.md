@@ -164,6 +164,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.5.4 em andamento: abertura até a cena medida por `scripts/medir-abertura.sh` (log
   "AndroVR-Abertura" gravado pela `MainActivity`; a suíte roda 3 aberturas no fim). S20: 370 ms.
   Falta o Redmi.
+- 0.5.5 em andamento: ARCore instalado no S20 (1.58, pela Play Store); falta o Redmi.
 - BUG-009: o laço desenha no ritmo da tela (`android/sinal_vsync.*`, Choreographer) e o
   `nucleo/controle_fila_quadros.*` pula uma atualização quando sobra quadro na fila.
 - 0.4.8: painel de diagnóstico (`PainelDiagnostico` puro + `LeitorDiagnostico`), desligado por

@@ -66,6 +66,8 @@ reais medidos para confirmar as metas.
   - S20 (2026-12-14): mediana 370 ms em 5 aberturas (a primeira depois de instalar: ~590 ms)
   - Falta: Redmi Note 8
 - [ ] 0.5.5 Verificar se o "Google Play Services para RA" (ARCore) instala no R e no S
+  - S20 (2026-12-14): já instalado e atualizado pela Play Store (versão 1.58): compatível
+  - Falta: Redmi Note 8 (procurar "Google Play Services para RA" na Play Store; ver `pm list packages com.google.ar.core`)
 - [ ] 0.5.6 Verificar se a MIUI libera a câmera ultra-wide para outros apps (R)
 - [x] 0.5.7 Conferir a versão do S20 FE (Exynos ou Snapdragon) — SM-G781B, Snapdragon 865 (Adreno 650), Android 13
 - [ ] 0.5.8 Registrar resultados em `docs/medicoes.md` e ajustar metas se preciso
