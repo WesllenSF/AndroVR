@@ -58,7 +58,10 @@ reais medidos para confirmar as metas.
 - [ ] 0.5.2 Medir atraso movimento → imagem (meta R: < 30 ms) — medição pelo app (momento em que o quadro aparece na tela, `EGL_ANDROID_get_frame_timestamps`, no `MedicaoQuadrosTest`) e física com câmera lenta (TM-004); a previsão da pose passou a usar o atraso medido
   - S20 (2026-12-14): era ~75 ms (fila de quadros, BUG-009); corrigido para **31,5 ms** da leitura da pose até a tela (p99 32 ms), nos dois modos, com 60,3 qps. Sem contar o sensor e os pixels, ainda um pouco acima dos 30 ms
   - Falta: Redmi Note 8 e o TM-004
-- [ ] 0.5.3 Medir memória do app base (meta: < 350 MB) e tamanho do APK (meta: < 40 MB)
+- [ ] 0.5.3 Medir memória do app base (meta: < 350 MB) e tamanho do APK (meta: < 40 MB) — memória no `MemoriaAppTest` (PSS com a cena rodando, resultado em `AndroVR-Medicao`); todo `assemble` falha se o APK passar de 40 MB (`conferirTamanhoApk*`)
+  - APK (2026-12-14): depuração 8,7 MB, lançamento 3,3 MB (sem assinatura). Meta cumprida
+  - S20 (2026-12-14): app sozinho 120 MB (gráfica 61, código 26, Java 10, nativa 7); no teste, com o executor junto, 136 MB
+  - Falta: memória no Redmi Note 8
 - [ ] 0.5.4 Medir tempo de abertura até a cena (meta: < 3 s)
 - [ ] 0.5.5 Verificar se o "Google Play Services para RA" (ARCore) instala no R e no S
 - [ ] 0.5.6 Verificar se a MIUI libera a câmera ultra-wide para outros apps (R)

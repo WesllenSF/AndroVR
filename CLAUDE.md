@@ -158,6 +158,9 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.5.2 em andamento: atraso pose → tela medido pelo app (`nucleo/medidor_latencia.*`, carimbos
   do EGL em `contexto_egl.*`); a previsão da pose usa a mediana recente (10–100 ms; sem carimbos,
   50 ms). S20: 31,5 ms depois do BUG-009 (era 75 ms). Falta Redmi e o TM-004 (câmera lenta).
+- 0.5.3 em andamento: APK 8,7 MB (depuração) / 3,3 MB (lançamento), e todo `assemble` falha acima
+  de 40 MB (`conferirTamanhoApk*` no `app/build.gradle.kts`). Memória: `MemoriaAppTest`; S20 120 MB
+  (app sozinho, `dumpsys meminfo`). Falta a memória no Redmi. Abertura até a tela: 0,58 s no S20.
 - BUG-009: o laço desenha no ritmo da tela (`android/sinal_vsync.*`, Choreographer) e o
   `nucleo/controle_fila_quadros.*` pula uma atualização quando sobra quadro na fila.
 - 0.4.8: painel de diagnóstico (`PainelDiagnostico` puro + `LeitorDiagnostico`), desligado por
@@ -174,7 +177,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.4.5: rastreamento 3DoF com o rastreador do Cardboard (`android/rastreador_cabeca.*`, pose em
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
-- Suíte completa (43 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
+- Suíte completa (44 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

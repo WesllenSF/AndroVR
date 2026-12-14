@@ -36,6 +36,10 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
 }
 
+// Meta de tamanho do APK (tarefa 0.5.3): < 40 MB. Todo assemble falha se passar disso.
+// Para testar a conferência: -Pandrovr.limiteApkMb=1
+val limiteApkMb = (findProperty("androvr.limiteApkMb") as String?)?.toDouble() ?: 40.0
+
 // Copia o APK gerado para a pasta APK/ da raiz, como AndroVR-<versão>-<tipo>.apk
 androidComponents {
     onVariants { variant ->
@@ -48,6 +52,20 @@ androidComponents {
             }
             into(rootProject.layout.projectDirectory.dir("APK"))
         }
+        val sufixo = nome.replaceFirstChar { it.uppercase() }
+        val limite = limiteApkMb
+        val apk = rootProject.layout.projectDirectory.file("APK/AndroVR-$versao-$nome.apk").asFile
+        val conferir = tasks.register("conferirTamanhoApk$sufixo") {
+            outputs.upToDateWhen { false }  // confere sempre, mesmo sem recompilar
+            doLast {
+                val mb = apk.length() / (1024.0 * 1024.0)
+                logger.lifecycle("APK ${apk.name}: %.1f MB (meta: < %.0f MB)".format(mb, limite))
+                if (mb >= limite) {
+                    throw GradleException("APK ${apk.name} com %.1f MB passou da meta de %.0f MB".format(mb, limite))
+                }
+            }
+        }
+        copiar.configure { finalizedBy(conferir) }
         afterEvaluate {
             tasks.named("assemble${nome.replaceFirstChar { it.uppercase() }}") { finalizedBy(copiar) }
         }
