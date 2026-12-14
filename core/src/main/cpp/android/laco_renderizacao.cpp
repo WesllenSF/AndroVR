@@ -97,6 +97,17 @@ InfoRenderizacao LacoRenderizacao::info() {
     return copia;
 }
 
+void LacoRenderizacao::iniciarMedicao(double hzTela) {
+    std::unique_lock trava(mutex_);
+    medicao_.iniciar(hzTela);
+}
+
+ResumoQuadros LacoRenderizacao::terminarMedicao() {
+    std::unique_lock trava(mutex_);
+    medicao_.parar();
+    return medicao_.resumo();
+}
+
 void LacoRenderizacao::definirModoEstereo(ModoEstereo modo) {
     std::unique_lock trava(mutex_);
     modoPedido_ = modo;
@@ -178,7 +189,9 @@ void LacoRenderizacao::executar() {
         const bool ok = egl_.trocarBuffers();
 
         std::unique_lock trava(mutex_);
-        contador_.registrar(agoraNs());
+        const int64_t agora = agoraNs();
+        contador_.registrar(agora);
+        medicao_.registrar(agora);
         info_.modoAtivo = estereo_.modoAtivo();
         info_.multiviewDisponivel = estereo_.suporte().disponivel();
         if (!ok) egl_.destruirSuperficie();  // espera uma nova superfície

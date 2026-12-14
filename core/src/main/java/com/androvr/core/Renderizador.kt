@@ -39,6 +39,23 @@ data class InfoRenderizador(
     val recentralizacoes: Long,
 )
 
+/** Resultado de uma medição longa dos quadros (tarefa 0.5.1). Tempos em milissegundos. */
+data class MedicaoQuadros(
+    /** Intervalos medidos (quadros desenhados menos um). */
+    val quadros: Long,
+    val segundos: Double,
+    val qpsMedio: Double,
+    /** Intervalo típico entre quadros. */
+    val medianaMs: Double,
+    /** 99% dos intervalos ficam abaixo disto. */
+    val p99Ms: Double,
+    val piorMs: Double,
+    /** Intervalos acima de 1,5 período da tela: o quadro perdeu a vez e a imagem repetiu. */
+    val atrasados: Long,
+) {
+    val porcentoAtrasados: Double get() = if (quadros > 0) atrasados * 100.0 / quadros else 0.0
+}
+
 /** Imagem RGBA (de cima para baixo) dos dois olhos lado a lado. */
 class ImagemOlhos(val largura: Int, val altura: Int, val rgba: ByteArray) {
     /** Cor do pixel em (x, y): [r, g, b] de 0 a 255. */
@@ -74,6 +91,18 @@ class Renderizador : SurfaceHolder.Callback {
      * olhando para a frente; usado nos testes que medem a imagem.
      */
     fun definirRastreamento(ligado: Boolean) = nativoDefinirRastreamento(ligado)
+
+    /** Começa uma medição longa dos quadros numa tela de [hzTela] (atraso = 1,5 período). */
+    fun iniciarMedicao(hzTela: Double) = nativoIniciarMedicao(hzTela)
+
+    /** Termina a medição começada em [iniciarMedicao] e devolve o resultado. */
+    fun terminarMedicao(): MedicaoQuadros {
+        val n = nativoTerminarMedicao()
+        return MedicaoQuadros(
+            quadros = n[0].toLong(), segundos = n[1], qpsMedio = n[2], medianaMs = n[3],
+            p99Ms = n[4], piorMs = n[5], atrasados = n[6].toLong(),
+        )
+    }
 
     /** Escolhe como desenhar os dois olhos; vale a partir do próximo quadro. */
     fun definirModoEstereo(modo: ModoEstereo) = nativoDefinirModoEstereo(modo.codigo)
@@ -113,5 +142,7 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoDefinirModoEstereo(modo: Int)
         @JvmStatic external fun nativoRecentralizar()
         @JvmStatic external fun nativoDefinirRastreamento(ligado: Boolean)
+        @JvmStatic external fun nativoIniciarMedicao(hzTela: Double)
+        @JvmStatic external fun nativoTerminarMedicao(): DoubleArray
     }
 }

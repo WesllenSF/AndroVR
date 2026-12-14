@@ -12,6 +12,7 @@
 #include "android/rastreador_cabeca.h"
 #include "android/renderizador_estereo.h"
 #include "nucleo/contador_quadros.h"
+#include "nucleo/estatistica_quadros.h"
 #include "nucleo/imagem.h"
 #include "nucleo/modo_estereo.h"
 
@@ -59,6 +60,13 @@ public:
      */
     void definirRastreamento(bool ligado);
 
+    /**
+     * Começa uma medição longa dos quadros (tarefa 0.5.1) para uma tela de [hzTela]; o resultado
+     * sai em terminarMedicao.
+     */
+    void iniciarMedicao(double hzTela);
+    ResumoQuadros terminarMedicao();
+
     /** Como desenhar os dois olhos (padrão: automático). Vale a partir do próximo quadro. */
     void definirModoEstereo(ModoEstereo modo);
 
@@ -97,6 +105,7 @@ private:
     bool capturaPronta_ = false;   // protegido pelo mutex_
     Imagem captura_{1, 1};         // protegido pelo mutex_
     ContadorQuadros contador_;     // protegido pelo mutex_
+    EstatisticaQuadros medicao_;   // protegido pelo mutex_
     InfoRenderizacao info_;        // protegido pelo mutex_
 };
 

@@ -52,7 +52,9 @@ reais medidos para confirmar as metas.
 - [x] 0.4.8 Painel de diagnóstico simples: qps, tempo de quadro, temperatura, bateria, memória — desligado por padrão; liga na tela de Configurações aberta pela engrenagem da tela VR (decisões de 2026-12-14)
 
 ### 0.5 Medição nos aparelhos
-- [ ] 0.5.1 Medir qps na cena de teste no R (meta: 60 estáveis) e no S (travado em 60 Hz) — S20 só limpando a tela: 60 qps, pior quadro 20,1 ms (investigar com o texto por cima desligado)
+- [ ] 0.5.1 Medir qps na cena de teste no R (meta: 60 estáveis) e no S (travado em 60 Hz) — app trava a tela em 60 Hz; medição automática no `MedicaoQuadrosTest` (15 s por modo, resultado em `adb logcat -d -s AndroVR-Medicao`)
+  - S20 (2026-12-14, painel desligado, rastreamento ligado): multiview 60,3 qps, mediana 16,6 ms, p99 19,8 ms, pior 22,3 ms, 0 atrasados; sequencial 60,3 qps, p99 19,9 ms, pior 26,2 ms, 1 atrasado em 904 (0,1%). O "pior quadro de 20 ms" era variação do horário, não quadro perdido.
+  - Falta: Redmi Note 8
 - [ ] 0.5.2 Medir atraso movimento → imagem (meta R: < 30 ms)
 - [ ] 0.5.3 Medir memória do app base (meta: < 350 MB) e tamanho do APK (meta: < 40 MB)
 - [ ] 0.5.4 Medir tempo de abertura até a cena (meta: < 3 s)

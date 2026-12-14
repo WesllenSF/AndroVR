@@ -69,6 +69,24 @@ Java_com_androvr_core_Renderizador_nativoDefinirRastreamento(JNIEnv*, jclass, jb
     LacoRenderizacao::instancia().definirRastreamento(ligado == JNI_TRUE);
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoIniciarMedicao(JNIEnv*, jclass, jdouble hzTela) {
+    LacoRenderizacao::instancia().iniciarMedicao(hzTela);
+}
+
+// [quadros, segundos, qpsMedio, medianaMs, p99Ms, piorMs, atrasados]
+extern "C" JNIEXPORT jdoubleArray JNICALL
+Java_com_androvr_core_Renderizador_nativoTerminarMedicao(JNIEnv* env, jclass) {
+    const auto r = LacoRenderizacao::instancia().terminarMedicao();
+    constexpr jsize kTotal = 7;
+    const jdouble valores[kTotal] = {static_cast<jdouble>(r.quadros), r.segundos, r.qpsMedio,
+                                     r.medianaMs, r.p99Ms, r.piorMs,
+                                     static_cast<jdouble>(r.atrasados)};
+    jdoubleArray resultado = env->NewDoubleArray(kTotal);
+    env->SetDoubleArrayRegion(resultado, 0, kTotal, valores);
+    return resultado;
+}
+
 // 0 = automático, 1 = sequencial, 2 = multiview (androvr::ModoEstereo)
 extern "C" JNIEXPORT void JNICALL
 Java_com_androvr_core_Renderizador_nativoDefinirModoEstereo(JNIEnv*, jclass, jint modo) {

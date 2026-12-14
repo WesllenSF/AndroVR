@@ -151,7 +151,10 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 ## Estado atual
 - Data: 2026-12-14
 - Fase: 0. Concluídos 0.1, 0.2 (todo), 0.3 (todo), 0.4 (todo) e 0.5.7. BUG-001 a BUG-008 corrigidos.
-- Próxima tarefa: 0.5.1 (medir qps na cena de teste).
+- Tarefa em andamento: 0.5.1 (medir qps) — S20 medido (60,3 qps, 0–0,1% atrasados); falta medir
+  no Redmi. A medição é o `MedicaoQuadrosTest` (roda na suíte; números em
+  `adb logcat -d -s AndroVR-Medicao`). `TelaVr` trava a tela em 60 Hz (`ModoTela`).
+  Estatística longa dos quadros: `nucleo/estatistica_quadros.*`.
 - 0.4.8: painel de diagnóstico (`PainelDiagnostico` puro + `LeitorDiagnostico`), desligado por
   padrão; liga em `ConfiguracoesActivity` (vertical), aberta pela engrenagem embaixo no meio da
   tela VR. Configurações salvas em `Configuracoes` (SharedPreferences "configuracoes"); é a base
@@ -166,7 +169,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.4.5: rastreamento 3DoF com o rastreador do Cardboard (`android/rastreador_cabeca.*`, pose em
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
-- Suíte completa (38 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
+- Suíte completa (40 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

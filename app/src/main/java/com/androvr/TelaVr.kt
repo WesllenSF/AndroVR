@@ -3,6 +3,7 @@ package com.androvr
 import android.app.Activity
 import android.graphics.Point
 import android.os.Build
+import android.view.Display
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -11,13 +12,18 @@ import com.androvr.core.TamanhoTela
 
 /**
  * Prepara a janela de uma Activity para o VR (tarefa 0.4.1): tela cheia imersiva (sem barras
- * do sistema, usando também a área do recorte da câmera), tela sempre ligada.
+ * do sistema, usando também a área do recorte da câmera), tela sempre ligada, e taxa de
+ * atualização travada em 60 Hz (tarefa 0.5.1: telas de 90/120 Hz também rodam a 60).
  * A orientação paisagem fixa fica no AndroidManifest.
  */
 object TelaVr {
     fun aplicar(atividade: Activity) {
         val janela = atividade.window
         janela.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val modo = modoVr(atividade)
+        if (janela.attributes.preferredDisplayModeId != modo.id) {
+            janela.attributes = janela.attributes.apply { preferredDisplayModeId = modo.id }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             janela.attributes = janela.attributes.apply {
                 layoutInDisplayCutoutMode =
@@ -42,6 +48,22 @@ object TelaVr {
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
         }
     }
+
+    private fun tela(atividade: Activity): Display =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) atividade.display!!
+        else @Suppress("DEPRECATION") atividade.windowManager.defaultDisplay
+
+    private fun Display.Mode.paraModoTela() =
+        ModoTela(modeId, physicalWidth, physicalHeight, refreshRate)
+
+    /** Modo de tela do VR: mesma resolução, taxa mais perto de 60 Hz. */
+    fun modoVr(atividade: Activity): ModoTela {
+        val tela = tela(atividade)
+        return ModoTela.escolher(tela.supportedModes.map { it.paraModoTela() }, tela.mode.paraModoTela())
+    }
+
+    /** Taxa de atualização em uso agora, em Hz. */
+    fun hzAtual(atividade: Activity): Float = tela(atividade).refreshRate
 
     /** Tamanho físico da tela inteira (com a área das barras e do recorte), em paisagem. */
     fun tamanhoReal(atividade: Activity): TamanhoTela {

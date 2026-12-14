@@ -1,0 +1,91 @@
+package com.androvr
+
+import android.os.Build
+import android.util.Log
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.androvr.core.MedicaoQuadros
+import com.androvr.core.ModoEstereo
+import com.androvr.core.Renderizador
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.Locale
+
+/**
+ * Tarefa 0.5.1: quadros por segundo na cena de teste, como no uso de verdade (rastreamento
+ * ligado, painel de diagnóstico desligado), com a tela travada em 60 Hz.
+ *
+ * O resultado vai para o log (etiqueta "AndroVR-Medicao"):
+ * `adb logcat -d -s AndroVR-Medicao`
+ */
+@RunWith(AndroidJUnit4::class)
+class MedicaoQuadrosTest {
+    @Before
+    fun painelDesligado() {
+        Configuracoes(InstrumentationRegistry.getInstrumentation().targetContext).limpar()
+    }
+
+    private fun comAtividade(bloco: (MainActivity, Renderizador) -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { cenario ->
+            lateinit var a: MainActivity
+            cenario.onActivity { a = it }
+            bloco(a, a.renderizador)
+        }
+    }
+
+    private fun esperarQuadros(r: Renderizador) {
+        val fim = System.currentTimeMillis() + 5000
+        while (r.info().quadros < 10 && System.currentTimeMillis() < fim) Thread.sleep(50)
+    }
+
+    @Test
+    fun telaTravadaEm60Hz() = comAtividade { a, r ->
+        esperarQuadros(r)
+        Thread.sleep(500)  // a troca de modo da tela leva alguns quadros
+        var hz = 0f
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { hz = TelaVr.hzAtual(a) }
+        assertEquals("taxa da tela", 60f, hz, 1f)
+    }
+
+    private fun medir(a: MainActivity, r: Renderizador, modo: ModoEstereo, segundos: Long): MedicaoQuadros {
+        r.definirModoEstereo(modo)
+        Thread.sleep(2000)  // aquecimento: troca de modo e primeiros quadros
+        var hz = 60f
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { hz = TelaVr.hzAtual(a) }
+        r.iniciarMedicao(hz.toDouble())
+        Thread.sleep(segundos * 1000)
+        val m = r.terminarMedicao()
+        val i = r.info()
+        Log.i(
+            "AndroVR-Medicao",
+            String.format(
+                Locale.ROOT,
+                "%s | %s (pedido %s) | tela %.0f Hz | %.1f s, %d quadros | média %.2f qps | " +
+                    "mediana %.2f ms | p99 %.2f ms | pior %.2f ms | atrasados %d (%.2f%%)",
+                Build.MODEL, i.modoAtivo.name.lowercase(), modo.name.lowercase(), hz, m.segundos,
+                m.quadros, m.qpsMedio, m.medianaMs, m.p99Ms, m.piorMs, m.atrasados, m.porcentoAtrasados,
+            ),
+        )
+        return m
+    }
+
+    @Test
+    fun sessentaQuadrosEstaveisNaCenaDeTeste() = comAtividade { a, r ->
+        esperarQuadros(r)
+        try {
+            for (modo in listOf(ModoEstereo.AUTOMATICO, ModoEstereo.SEQUENCIAL)) {
+                val m = medir(a, r, modo, 15)
+                val resumo = "${modo.name.lowercase()}: $m"
+                assertTrue("poucos quadros medidos, $resumo", m.quadros > 600)
+                assertTrue("média abaixo de 59 qps, $resumo", m.qpsMedio >= 59.0)
+                assertTrue("mais de 1% de quadros atrasados, $resumo", m.porcentoAtrasados <= 1.0)
+            }
+        } finally {
+            r.definirModoEstereo(ModoEstereo.AUTOMATICO)
+        }
+    }
+}
