@@ -37,6 +37,12 @@ data class InfoRenderizador(
     val orientacao: DoubleArray,
     /** Quantas vezes a visão foi recentralizada desde que o app abriu. */
     val recentralizacoes: Long,
+    /** O aparelho informa quando cada quadro aparece na tela (atraso medido). */
+    val atrasoMedido: Boolean,
+    /** Mediana recente do atraso pose → tela, em ms; null enquanto não há amostras. */
+    val atrasoRecenteMs: Double?,
+    /** Quanto à frente a pose da cabeça está sendo prevista, em ms. */
+    val previsaoMs: Double,
 )
 
 /** Resultado de uma medição longa dos quadros (tarefa 0.5.1). Tempos em milissegundos. */
@@ -52,9 +58,23 @@ data class MedicaoQuadros(
     val piorMs: Double,
     /** Intervalos acima de 1,5 período da tela: o quadro perdeu a vez e a imagem repetiu. */
     val atrasados: Long,
+    /** Atraso entre ler a pose da cabeça e o quadro aparecer na tela (tarefa 0.5.2). */
+    val atraso: AtrasoPoseTela?,
 ) {
     val porcentoAtrasados: Double get() = if (quadros > 0) atrasados * 100.0 / quadros else 0.0
 }
+
+/**
+ * Atraso entre ler a pose da cabeça e o quadro desenhado com ela aparecer na tela, em ms.
+ * Não inclui o caminho do sensor até o app nem o tempo dos pixels mudarem de cor.
+ */
+data class AtrasoPoseTela(
+    val amostras: Long,
+    val mediaMs: Double,
+    val medianaMs: Double,
+    val p99Ms: Double,
+    val piorMs: Double,
+)
 
 /** Imagem RGBA (de cima para baixo) dos dois olhos lado a lado. */
 class ImagemOlhos(val largura: Int, val altura: Int, val rgba: ByteArray) {
@@ -101,6 +121,11 @@ class Renderizador : SurfaceHolder.Callback {
         return MedicaoQuadros(
             quadros = n[0].toLong(), segundos = n[1], qpsMedio = n[2], medianaMs = n[3],
             p99Ms = n[4], piorMs = n[5], atrasados = n[6].toLong(),
+            atraso = if (n[7] != 0.0 && n[8] > 0) {
+                AtrasoPoseTela(n[8].toLong(), n[9], n[10], n[11], n[12])
+            } else {
+                null
+            },
         )
     }
 
@@ -127,6 +152,9 @@ class Renderizador : SurfaceHolder.Callback {
             rastreamentoAtivo = n[9] != 0.0,
             orientacao = n.copyOfRange(10, 14),
             recentralizacoes = n[14].toLong(),
+            atrasoMedido = n[15] != 0.0,
+            atrasoRecenteMs = n[16].takeIf { it >= 0 },
+            previsaoMs = n[17],
         )
     }
 

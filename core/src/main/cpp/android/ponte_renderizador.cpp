@@ -43,17 +43,19 @@ Java_com_androvr_core_Renderizador_nativoInfoTexto(JNIEnv* env, jclass) {
 }
 
 // [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura, modoAtivo, multiviewDisponivel,
-//  rastreamentoAtivo, orientação x, y, z, w, recentralizações]
+//  rastreamentoAtivo, orientação x, y, z, w, recentralizações, atrasoMedido, atrasoRecenteMs,
+//  previsaoMs]
 extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
     const auto i = LacoRenderizacao::instancia().info();
-    constexpr jsize kTotal = 15;
+    constexpr jsize kTotal = 18;
     const jdouble valores[kTotal] = {
         static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor), i.qps, i.piorQuadroMs,
         static_cast<jdouble>(i.quadros), static_cast<jdouble>(i.largura),
         static_cast<jdouble>(i.altura), static_cast<jdouble>(static_cast<int>(i.modoAtivo)),
         i.multiviewDisponivel ? 1.0 : 0.0, i.rastreamentoAtivo ? 1.0 : 0.0, i.orientacao.x,
-        i.orientacao.y, i.orientacao.z, i.orientacao.w, static_cast<jdouble>(i.recentralizacoes)};
+        i.orientacao.y, i.orientacao.z, i.orientacao.w, static_cast<jdouble>(i.recentralizacoes),
+        i.atrasoMedido ? 1.0 : 0.0, i.atrasoRecenteMs, i.previsaoMs};
     jdoubleArray resultado = env->NewDoubleArray(kTotal);
     env->SetDoubleArrayRegion(resultado, 0, kTotal, valores);
     return resultado;
@@ -74,14 +76,19 @@ Java_com_androvr_core_Renderizador_nativoIniciarMedicao(JNIEnv*, jclass, jdouble
     LacoRenderizacao::instancia().iniciarMedicao(hzTela);
 }
 
-// [quadros, segundos, qpsMedio, medianaMs, p99Ms, piorMs, atrasados]
+// [quadros, segundos, qpsMedio, medianaMs, p99Ms, piorMs, atrasados,
+//  atrasoMedido, atraso: amostras, mediaMs, medianaMs, p99Ms, piorMs]
 extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_androvr_core_Renderizador_nativoTerminarMedicao(JNIEnv* env, jclass) {
-    const auto r = LacoRenderizacao::instancia().terminarMedicao();
-    constexpr jsize kTotal = 7;
+    const auto m = LacoRenderizacao::instancia().terminarMedicao();
+    const auto& r = m.quadros;
+    const auto& a = m.atraso;
+    constexpr jsize kTotal = 13;
     const jdouble valores[kTotal] = {static_cast<jdouble>(r.quadros), r.segundos, r.qpsMedio,
                                      r.medianaMs, r.p99Ms, r.piorMs,
-                                     static_cast<jdouble>(r.atrasados)};
+                                     static_cast<jdouble>(r.atrasados),
+                                     m.atrasoMedido ? 1.0 : 0.0, static_cast<jdouble>(a.amostras),
+                                     a.mediaMs, a.medianaMs, a.p99Ms, a.piorMs};
     jdoubleArray resultado = env->NewDoubleArray(kTotal);
     env->SetDoubleArrayRegion(resultado, 0, kTotal, valores);
     return resultado;

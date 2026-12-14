@@ -44,3 +44,18 @@ Formato de cada item:
   alto, dá para ler sem forçar e mudam a cada meio segundo; desligado, nada fica no alto, e o
   aviso "visão recentralizada" ainda aparece ao recentralizar
 - Resultado da última execução: ainda não executado
+
+### TM-004: atraso movimento → imagem com câmera lenta
+- Aparelho / óculos: Redmi Note 8 (meta < 30 ms) e Galaxy S20 FE; sem óculos; outro celular
+  que filme em câmera lenta (240 qps; cada quadro do vídeo = 4,2 ms)
+- Passos: painel de diagnóstico desligado; abrir o app com a cena de teste; filmar em câmera
+  lenta, de perto, a borda do celular e a tela ao mesmo tempo, enquanto se balança o celular
+  para os lados (como um pêndulo, ~2 vezes por segundo); no vídeo, achar o quadro em que o
+  celular para e inverte o movimento e o quadro em que a imagem dos cubos inverte; repetir em
+  5 inversões
+- Esperado: diferença média de no máximo 7 quadros do vídeo (30 ms). Como a pose é prevista,
+  a imagem pode passar um pouco do ponto na inversão; anotar a diferença e se a imagem "passa
+  do ponto"
+- Referência da medição pelo app (`MedicaoQuadrosTest`, 2026-12-14): S20 ~75 ms do instante em
+  que a pose é lida até o quadro aparecer na tela (sem contar o sensor e os pixels)
+- Resultado da última execução: ainda não executado

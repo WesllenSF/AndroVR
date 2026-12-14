@@ -10,14 +10,16 @@ import com.androvr.core.ModoEstereo
 import com.androvr.core.Renderizador
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
 
 /**
- * Tarefa 0.5.1: quadros por segundo na cena de teste, como no uso de verdade (rastreamento
- * ligado, painel de diagnóstico desligado), com a tela travada em 60 Hz.
+ * Tarefas 0.5.1 e 0.5.2: quadros por segundo e atraso entre ler a pose da cabeça e o quadro
+ * aparecer na tela, na cena de teste, como no uso de verdade (rastreamento ligado, painel de
+ * diagnóstico desligado), com a tela travada em 60 Hz.
  *
  * O resultado vai para o log (etiqueta "AndroVR-Medicao"):
  * `adb logcat -d -s AndroVR-Medicao`
@@ -60,17 +62,40 @@ class MedicaoQuadrosTest {
         Thread.sleep(segundos * 1000)
         val m = r.terminarMedicao()
         val i = r.info()
+        val atraso = m.atraso?.let {
+            String.format(
+                Locale.ROOT, "atraso pose→tela: média %.1f ms, mediana %.1f ms, p99 %.1f ms, " +
+                    "pior %.1f ms (%d amostras); previsão %.1f ms",
+                it.mediaMs, it.medianaMs, it.p99Ms, it.piorMs, it.amostras, i.previsaoMs,
+            )
+        } ?: "atraso pose→tela: não informado pelo aparelho"
         Log.i(
             "AndroVR-Medicao",
             String.format(
                 Locale.ROOT,
                 "%s | %s (pedido %s) | tela %.0f Hz | %.1f s, %d quadros | média %.2f qps | " +
-                    "mediana %.2f ms | p99 %.2f ms | pior %.2f ms | atrasados %d (%.2f%%)",
+                    "mediana %.2f ms | p99 %.2f ms | pior %.2f ms | atrasados %d (%.2f%%) | %s",
                 Build.MODEL, i.modoAtivo.name.lowercase(), modo.name.lowercase(), hz, m.segundos,
-                m.quadros, m.qpsMedio, m.medianaMs, m.p99Ms, m.piorMs, m.atrasados, m.porcentoAtrasados,
+                m.quadros, m.qpsMedio, m.medianaMs, m.p99Ms, m.piorMs, m.atrasados,
+                m.porcentoAtrasados, atraso,
             ),
         )
         return m
+    }
+
+    @Test
+    fun atrasoMedidoAjustaAPrevisao() = comAtividade { _, r ->
+        esperarQuadros(r)
+        val fim = System.currentTimeMillis() + 5000
+        while (r.info().atrasoRecenteMs == null && System.currentTimeMillis() < fim) Thread.sleep(100)
+        val i = r.info()
+        // Sem a informação do EGL, o app usa a previsão fixa de 50 ms: nada a conferir aqui.
+        assumeTrue("o aparelho não informa o momento na tela", i.atrasoMedido)
+        val atraso = i.atrasoRecenteMs
+        assertTrue("sem amostras de atraso", atraso != null)
+        assertTrue("atraso fora do razoável: $atraso ms", atraso!! in 5.0..150.0)
+        // A previsão segue o atraso medido (limitada a 10–100 ms).
+        assertEquals("previsão", atraso.coerceIn(10.0, 100.0), i.previsaoMs, 5.0)
     }
 
     @Test

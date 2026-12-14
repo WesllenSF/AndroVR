@@ -13,6 +13,7 @@
 #include "android/renderizador_estereo.h"
 #include "nucleo/contador_quadros.h"
 #include "nucleo/estatistica_quadros.h"
+#include "nucleo/medidor_latencia.h"
 #include "nucleo/imagem.h"
 #include "nucleo/modo_estereo.h"
 
@@ -30,6 +31,16 @@ struct InfoRenderizacao {
     bool rastreamentoAtivo = false;  // a pose do último quadro veio do rastreador
     Quaternio orientacao;            // orientação da cabeça no último quadro
     int64_t recentralizacoes = 0;
+    bool atrasoMedido = false;   // o aparelho informa quando o quadro aparece na tela
+    double atrasoRecenteMs = -1; // mediana recente do atraso pose → tela (-1: ainda sem)
+    double previsaoMs = 0;       // quanto à frente a pose está sendo prevista
+};
+
+/** Medição longa: quadros (0.5.1) e atraso pose → tela (0.5.2). */
+struct ResumoMedicao {
+    ResumoQuadros quadros;
+    ResumoLatencia atraso;
+    bool atrasoMedido = false;
 };
 
 /**
@@ -65,7 +76,7 @@ public:
      * sai em terminarMedicao.
      */
     void iniciarMedicao(double hzTela);
-    ResumoQuadros terminarMedicao();
+    ResumoMedicao terminarMedicao();
 
     /** Como desenhar os dois olhos (padrão: automático). Vale a partir do próximo quadro. */
     void definirModoEstereo(ModoEstereo modo);
@@ -97,6 +108,14 @@ private:
      * atraso movimento → imagem (tarefa 0.5.2).
      */
     static constexpr int64_t kPrevisaoNs = 50'000'000;
+    /**
+     * Com o atraso medido (tarefa 0.5.2), a previsão passa a ser a mediana recente dele, dentro
+     * destes limites.
+     */
+    static constexpr int64_t kPrevisaoMinimaNs = 10'000'000;
+    static constexpr int64_t kPrevisaoMaximaNs = 100'000'000;
+    MedidorLatencia latencia_;     // protegido pelo mutex_
+    int64_t poseLidaNs_ = 0;       // só usado pela linha de renderização
     RastreadorCabeca rastreador_;  // tem a sua própria trava
 
     ContextoEgl egl_;              // só usado pela linha de renderização

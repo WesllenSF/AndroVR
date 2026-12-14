@@ -2,7 +2,12 @@
 
 #include <android/log.h>
 
+#include <cstring>
+
+#include "nucleo/medidor_latencia.h"
+
 #define LOG_E(...) __android_log_print(ANDROID_LOG_ERROR, "AndroVR", __VA_ARGS__)
+#define LOG_I(...) __android_log_print(ANDROID_LOG_INFO, "AndroVR", __VA_ARGS__)
 
 namespace androvr {
 
@@ -53,7 +58,50 @@ bool ContextoEgl::criarSuperficie(ANativeWindow* janela) {
         return false;
     }
     eglSwapInterval(display_, 1);  // sincronizado com a tela
+    ligarCarimbos();
     return true;
+}
+
+void ContextoEgl::ligarCarimbos() {
+    carimbos_ = false;
+    const char* extensoes = eglQueryString(display_, EGL_EXTENSIONS);
+    if (extensoes == nullptr || std::strstr(extensoes, "EGL_ANDROID_get_frame_timestamps") == nullptr) {
+        LOG_I("atraso: o aparelho não informa quando o quadro aparece na tela");
+        return;
+    }
+    proximoId_ = reinterpret_cast<PFNEGLGETNEXTFRAMEIDANDROIDPROC>(
+        eglGetProcAddress("eglGetNextFrameIdANDROID"));
+    carimbosDoQuadro_ = reinterpret_cast<PFNEGLGETFRAMETIMESTAMPSANDROIDPROC>(
+        eglGetProcAddress("eglGetFrameTimestampsANDROID"));
+    const auto suportado = reinterpret_cast<PFNEGLGETFRAMETIMESTAMPSUPPORTEDANDROIDPROC>(
+        eglGetProcAddress("eglGetFrameTimestampSupportedANDROID"));
+    if (proximoId_ == nullptr || carimbosDoQuadro_ == nullptr || suportado == nullptr) return;
+    if (!eglSurfaceAttrib(display_, superficie_, EGL_TIMESTAMPS_ANDROID, EGL_TRUE)) return;
+    carimbos_ = suportado(display_, superficie_, EGL_DISPLAY_PRESENT_TIME_ANDROID) == EGL_TRUE;
+    LOG_I("atraso: %s", carimbos_ ? "medido pelo momento em que o quadro aparece na tela"
+                                  : "o aparelho não informa o momento na tela");
+}
+
+bool ContextoEgl::proximoQuadro(uint64_t* id) {
+    if (!carimbos_) return false;
+    EGLuint64KHR numero = 0;
+    if (!proximoId_(display_, superficie_, &numero)) return false;
+    *id = numero;
+    return true;
+}
+
+int64_t ContextoEgl::momentoNaTela(uint64_t id) {
+    if (!carimbos_) return MedidorLatencia::kInvalido;
+    const EGLint pedido[] = {EGL_DISPLAY_PRESENT_TIME_ANDROID};
+    EGLnsecsANDROID valor = 0;
+    // Falha (quadro velho demais, fora do histórico do EGL): nunca vai saber.
+    if (!carimbosDoQuadro_(display_, superficie_, id, 1, pedido, &valor)) {
+        eglGetError();  // limpa o erro
+        return MedidorLatencia::kInvalido;
+    }
+    if (valor == EGL_TIMESTAMP_PENDING_ANDROID) return MedidorLatencia::kPendente;
+    if (valor == EGL_TIMESTAMP_INVALID_ANDROID || valor < 0) return MedidorLatencia::kInvalido;
+    return valor;
 }
 
 void ContextoEgl::destruirSuperficie() {
@@ -61,6 +109,7 @@ void ContextoEgl::destruirSuperficie() {
     eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     eglDestroySurface(display_, superficie_);
     superficie_ = EGL_NO_SURFACE;
+    carimbos_ = false;
 }
 
 void ContextoEgl::encerrar() {

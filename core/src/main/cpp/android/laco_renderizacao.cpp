@@ -3,6 +3,7 @@
 #include <GLES3/gl3.h>
 #include <android/log.h>
 
+#include <algorithm>
 #include <chrono>
 
 #include "nucleo/versao_gl.h"
@@ -100,12 +101,14 @@ InfoRenderizacao LacoRenderizacao::info() {
 void LacoRenderizacao::iniciarMedicao(double hzTela) {
     std::unique_lock trava(mutex_);
     medicao_.iniciar(hzTela);
+    latencia_.iniciarSessao();
 }
 
-ResumoQuadros LacoRenderizacao::terminarMedicao() {
+ResumoMedicao LacoRenderizacao::terminarMedicao() {
     std::unique_lock trava(mutex_);
     medicao_.parar();
-    return medicao_.resumo();
+    latencia_.pararSessao();
+    return {medicao_.resumo(), latencia_.resumoSessao(), egl_.temCarimbos()};
 }
 
 void LacoRenderizacao::definirModoEstereo(ModoEstereo modo) {
@@ -146,6 +149,7 @@ void LacoRenderizacao::executar() {
             if (versaoJanela_ != versaoAplicada_) {
                 egl_.destruirSuperficie();
                 if (janela_ != nullptr) egl_.criarSuperficie(janela_);
+                latencia_.esquecerPendentes();  // os números dos quadros recomeçam
                 versaoAplicada_ = versaoJanela_;
                 aviso_.notify_all();
                 continue;
@@ -186,9 +190,18 @@ void LacoRenderizacao::executar() {
                 aviso_.notify_all();
             }
         }
+        uint64_t idQuadro = 0;
+        const bool comId = egl_.proximoQuadro(&idQuadro);
         const bool ok = egl_.trocarBuffers();
 
         std::unique_lock trava(mutex_);
+        if (comId) latencia_.quadroEnviado(idQuadro, poseLidaNs_);
+        if (egl_.temCarimbos()) {
+            latencia_.consultar([this](uint64_t id) { return egl_.momentoNaTela(id); });
+        }
+        const int64_t recente = latencia_.medianaRecenteNs();
+        info_.atrasoMedido = egl_.temCarimbos();
+        info_.atrasoRecenteMs = recente >= 0 ? static_cast<double>(recente) / 1e6 : -1;
         const int64_t agora = agoraNs();
         contador_.registrar(agora);
         medicao_.registrar(agora);
@@ -209,9 +222,18 @@ void LacoRenderizacao::desenharQuadro(int largura, int altura, bool rastrear) {
         glClear(GL_COLOR_BUFFER_BIT);
         return;
     }
-    // Pose prevista para quando o quadro aparecer; sem rastreador, a cabeça fica parada.
+    // Pose prevista para quando o quadro aparecer: pelo atraso medido, se o aparelho informa,
+    // senão o valor fixo. Sem rastreador, a cabeça fica parada.
+    int64_t previsao = kPrevisaoNs;
+    {
+        std::unique_lock trava(mutex_);
+        const int64_t medido = latencia_.medianaRecenteNs();
+        if (medido > 0) previsao = std::clamp(medido, kPrevisaoMinimaNs, kPrevisaoMaximaNs);
+        info_.previsaoMs = static_cast<double>(previsao) / 1e6;
+    }
+    poseLidaNs_ = agoraNs();
     RastreadorCabeca::Pose pose;
-    if (rastrear) pose = rastreador_.pose(RastreadorCabeca::agoraNs() + kPrevisaoNs);
+    if (rastrear) pose = rastreador_.pose(RastreadorCabeca::agoraNs() + previsao);
     {
         std::unique_lock trava(mutex_);
         info_.rastreamentoAtivo = pose.ativa;

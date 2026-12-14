@@ -17,6 +17,7 @@ add_library(androvr_nucleo STATIC
     nucleo/modo_estereo.cpp
     nucleo/pose_cabeca.cpp
     nucleo/estatistica_quadros.cpp
+    nucleo/medidor_latencia.cpp
 )
 target_include_directories(androvr_nucleo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(androvr_nucleo PRIVATE -Wall -Wextra)

@@ -1,6 +1,9 @@
 #pragma once
 
 #include <EGL/egl.h>
+#include <EGL/eglext.h>
+
+#include <cstdint>
 #include <android/native_window.h>
 
 namespace androvr {
@@ -23,6 +26,19 @@ public:
     bool trocarBuffers();
 
     bool temSuperficie() const { return superficie_ != EGL_NO_SURFACE; }
+
+    /**
+     * O aparelho informa quando cada quadro apareceu na tela (EGL_ANDROID_get_frame_timestamps)?
+     * Ligado ao criar a superfície, se houver.
+     */
+    bool temCarimbos() const { return carimbos_; }
+    /** Número do próximo quadro a ser enviado (chamar antes de trocarBuffers). */
+    bool proximoQuadro(uint64_t* id);
+    /**
+     * Quando o quadro [id] apareceu na tela (CLOCK_MONOTONIC, ns), ou MedidorLatencia::kPendente
+     * / kInvalido.
+     */
+    int64_t momentoNaTela(uint64_t id);
     int largura() const;
     int altura() const;
 
@@ -31,6 +47,11 @@ private:
     EGLConfig config_ = nullptr;
     EGLContext contexto_ = EGL_NO_CONTEXT;
     EGLSurface superficie_ = EGL_NO_SURFACE;
+
+    void ligarCarimbos();
+    bool carimbos_ = false;
+    PFNEGLGETNEXTFRAMEIDANDROIDPROC proximoId_ = nullptr;
+    PFNEGLGETFRAMETIMESTAMPSANDROIDPROC carimbosDoQuadro_ = nullptr;
 };
 
 }  // namespace androvr
