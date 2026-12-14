@@ -16,4 +16,21 @@ Formato de cada item:
 
 ## Testes gerais
 
-(serão adicionados a partir da fase 0)
+### TM-001: rastreamento 3DoF acompanha a cabeça
+- Aparelho / óculos: Redmi Note 8 (referência) e Galaxy S20 FE; qualquer óculos Cardboard
+- Passos: abrir o app, pôr no óculos, olhar para os cubos; virar a cabeça devagar e depressa
+  para os lados, para cima e para baixo, e inclinar de lado; ficar parado olhando um cubo por
+  1 minuto
+- Esperado: a cena fica parada no mundo enquanto a cabeça mexe (gira para o lado certo, sem
+  atraso visível nem tremedeira); inclinar a cabeça inclina o horizonte na mesma medida;
+  parado, a cena não escorrega sozinha (desvio do giroscópio) de forma perceptível em 1 minuto
+- Resultado da última execução: ainda não executado
+
+### TM-002: recentralizar segurando o botão do óculos
+- Aparelho / óculos: Redmi Note 8 e Galaxy S20 FE; óculos com botão (ou o dedo na tela)
+- Passos: virar a cabeça uns 90° para um lado; segurar o botão do óculos por 1 segundo;
+  depois apertar o botão rapidamente
+- Esperado: depois de 1 s segurando, os cubos passam a ficar na frente de onde se está
+  olhando, e o texto de cima mostra "visão recentralizada" por 2 s; o toque rápido não
+  recentraliza
+- Resultado da última execução: ainda não executado

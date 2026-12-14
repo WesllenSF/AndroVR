@@ -46,7 +46,7 @@ reais medidos para confirmar as metas.
 - [x] 0.4.2 Contexto OpenGL ES 3.0 no C++ (EGL) com laço de renderização próprio — `LacoRenderizacao`; S20: ES 3.2, 60 qps
 - [x] 0.4.3 Renderizador estéreo: cena de teste desenhada uma vez por olho — imagem fora da tela com os 2 olhos lado a lado, IPD 64 mm, `EstereoTest` mede a disparidade
 - [x] 0.4.4 Multiview quando o aparelho suportar (com detecção e alternativa)
-- [ ] 0.4.5 Rastreamento 3DoF: fusão de sensores (`GAME_ROTATION_VECTOR`), recentralizar
+- [x] 0.4.5 Rastreamento 3DoF: fusão de sensores com o rastreador do Cardboard SDK (giroscópio + acelerômetro, correção de desvio, previsão de 50 ms, modelo de pescoço; escolhido no lugar do `GAME_ROTATION_VECTOR` em 2026-12-14), recentralizar segurando o toque 1 s
 - [ ] 0.4.6 Verificação de requisitos mínimos na abertura (Android 8, GL ES 3.0, giroscópio)
 - [ ] 0.4.7 Detecção de RAM total e base da **regra de memória** (aviso para recursos de 4 GB em aparelhos de 3 GB)
 - [ ] 0.4.8 Painel de diagnóstico simples: qps, tempo de quadro, temperatura, bateria, memória

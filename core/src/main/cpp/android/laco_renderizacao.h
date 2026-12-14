@@ -9,6 +9,7 @@
 #include <thread>
 
 #include "android/contexto_egl.h"
+#include "android/rastreador_cabeca.h"
 #include "android/renderizador_estereo.h"
 #include "nucleo/contador_quadros.h"
 #include "nucleo/imagem.h"
@@ -25,6 +26,9 @@ struct InfoRenderizacao {
     int largura = 0, altura = 0;
     ModoEstereo modoAtivo = ModoEstereo::Sequencial;
     bool multiviewDisponivel = false;
+    bool rastreamentoAtivo = false;  // a pose do último quadro veio do rastreador
+    Quaternio orientacao;            // orientação da cabeça no último quadro
+    int64_t recentralizacoes = 0;
 };
 
 /**
@@ -46,6 +50,15 @@ public:
 
     InfoRenderizacao info();
 
+    /** A direção para onde a cabeça olha agora vira a frente. */
+    void recentralizar();
+
+    /**
+     * Liga ou desliga o rastreamento da cabeça (padrão: ligado). Desligado, a cabeça fica parada
+     * olhando para a frente: usado nos testes que medem a imagem.
+     */
+    void definirRastreamento(bool ligado);
+
     /** Como desenhar os dois olhos (padrão: automático). Vale a partir do próximo quadro. */
     void definirModoEstereo(ModoEstereo modo);
 
@@ -57,7 +70,7 @@ public:
 
 private:
     void executar();
-    void desenharQuadro(int largura, int altura);
+    void desenharQuadro(int largura, int altura, bool rastrear);
 
     std::mutex mutex_;
     std::condition_variable aviso_;
@@ -68,6 +81,15 @@ private:
     bool pausado_ = false;
     ModoEstereo modoPedido_ = ModoEstereo::Automatico;
     bool sair_ = false;
+    bool rastreamentoLigado_ = true;
+
+    /**
+     * Quanto à frente prever a pose da cabeça: o tempo até o quadro aparecer na tela. 50 ms é o
+     * valor do exemplo oficial do Cardboard (sem sincronia com a tela); ajustar ao medir o
+     * atraso movimento → imagem (tarefa 0.5.2).
+     */
+    static constexpr int64_t kPrevisaoNs = 50'000'000;
+    RastreadorCabeca rastreador_;  // tem a sua própria trava
 
     ContextoEgl egl_;              // só usado pela linha de renderização
     RenderizadorEstereo estereo_;  // só usado pela linha de renderização

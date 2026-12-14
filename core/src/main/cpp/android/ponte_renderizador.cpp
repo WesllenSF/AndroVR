@@ -42,18 +42,31 @@ Java_com_androvr_core_Renderizador_nativoInfoTexto(JNIEnv* env, jclass) {
     return resultado;
 }
 
-// [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura, modoAtivo, multiviewDisponivel]
+// [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura, modoAtivo, multiviewDisponivel,
+//  rastreamentoAtivo, orientação x, y, z, w, recentralizações]
 extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
     const auto i = LacoRenderizacao::instancia().info();
-    const jdouble valores[9] = {static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor),
-                                i.qps, i.piorQuadroMs, static_cast<jdouble>(i.quadros),
-                                static_cast<jdouble>(i.largura), static_cast<jdouble>(i.altura),
-                                static_cast<jdouble>(static_cast<int>(i.modoAtivo)),
-                                i.multiviewDisponivel ? 1.0 : 0.0};
-    jdoubleArray resultado = env->NewDoubleArray(9);
-    env->SetDoubleArrayRegion(resultado, 0, 9, valores);
+    constexpr jsize kTotal = 15;
+    const jdouble valores[kTotal] = {
+        static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor), i.qps, i.piorQuadroMs,
+        static_cast<jdouble>(i.quadros), static_cast<jdouble>(i.largura),
+        static_cast<jdouble>(i.altura), static_cast<jdouble>(static_cast<int>(i.modoAtivo)),
+        i.multiviewDisponivel ? 1.0 : 0.0, i.rastreamentoAtivo ? 1.0 : 0.0, i.orientacao.x,
+        i.orientacao.y, i.orientacao.z, i.orientacao.w, static_cast<jdouble>(i.recentralizacoes)};
+    jdoubleArray resultado = env->NewDoubleArray(kTotal);
+    env->SetDoubleArrayRegion(resultado, 0, kTotal, valores);
     return resultado;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoRecentralizar(JNIEnv*, jclass) {
+    LacoRenderizacao::instancia().recentralizar();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoDefinirRastreamento(JNIEnv*, jclass, jboolean ligado) {
+    LacoRenderizacao::instancia().definirRastreamento(ligado == JNI_TRUE);
 }
 
 // 0 = automático, 1 = sequencial, 2 = multiview (androvr::ModoEstereo)

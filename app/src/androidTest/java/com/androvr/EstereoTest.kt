@@ -37,6 +37,9 @@ class EstereoTest {
         lateinit var renderizador: Renderizador
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             cenario.onActivity { renderizador = it.renderizador }
+            // Cabeça parada olhando para a frente: a posição dos cubos não pode depender de como
+            // o celular está apoiado.
+            renderizador.definirRastreamento(false)
             try {
                 renderizador.definirModoEstereo(modo)
                 val fim = System.currentTimeMillis() + 5000
@@ -47,6 +50,7 @@ class EstereoTest {
                 return img!!
             } finally {
                 renderizador.definirModoEstereo(ModoEstereo.AUTOMATICO)
+                renderizador.definirRastreamento(true)
             }
         }
     }

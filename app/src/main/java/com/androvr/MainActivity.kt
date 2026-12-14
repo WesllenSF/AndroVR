@@ -5,8 +5,10 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.SurfaceView
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -17,21 +19,41 @@ import java.util.Locale
 /**
  * Tela provisória da fase 0: desenho OpenGL ES em C++ ocupando a tela inteira e, por cima,
  * um texto com núcleo, tela, Cardboard e quadros por segundo.
+ * Segurar o toque na tela (o botão do óculos) por 1 s recentraliza a visão.
  */
 class MainActivity : Activity() {
     val renderizador = Renderizador()
     private lateinit var texto: TextView
     private lateinit var resumoInicial: String
     private val atualizador = Handler(Looper.getMainLooper())
+    private val toqueLongo = ToqueLongo(1000)
+    private var avisoRecentralizadoAteMs = 0L
     private val atualizarTexto = object : Runnable {
         override fun run() {
             val i = renderizador.info()
+            val rastreamento = when {
+                SystemClock.uptimeMillis() < avisoRecentralizadoAteMs -> "visão recentralizada"
+                i.rastreamentoAtivo -> "3DoF"
+                else -> "sem rastreamento"
+            }
             texto.text = resumoInicial + String.format(
-                Locale.ROOT, " | OpenGL ES %d.%d | %s | %.0f qps | pior quadro %.1f ms | %s",
+                Locale.ROOT, " | OpenGL ES %d.%d | %s | %.0f qps | pior quadro %.1f ms | %s | %s",
                 i.glMaior, i.glMenor, i.modoAtivo.name.lowercase(), i.qps, i.piorQuadroMs, i.placa,
+                rastreamento,
             )
             atualizador.postDelayed(this, 500)
         }
+    }
+    private val verificarToqueLongo = Runnable {
+        if (toqueLongo.verificar(SystemClock.uptimeMillis())) recentralizar()
+    }
+
+    /** A direção para onde a cabeça olha agora vira a frente (com um aviso curto no texto). */
+    fun recentralizar() {
+        renderizador.recentralizar()
+        avisoRecentralizadoAteMs = SystemClock.uptimeMillis() + 2000
+        atualizador.removeCallbacks(atualizarTexto)
+        atualizador.post(atualizarTexto)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +69,20 @@ class MainActivity : Activity() {
         val superficie = SurfaceView(this).apply {
             id = R.id.superficie_vr
             holder.addCallback(renderizador)
+            setOnTouchListener { v, evento ->
+                when (evento.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        toqueLongo.pressionar(evento.eventTime)
+                        atualizador.postDelayed(verificarToqueLongo, toqueLongo.duracaoMs)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        toqueLongo.soltar()
+                        atualizador.removeCallbacks(verificarToqueLongo)
+                        if (evento.actionMasked == MotionEvent.ACTION_UP) v.performClick()
+                    }
+                }
+                true
+            }
         }
         texto = TextView(this).apply {
             id = R.id.texto_info
@@ -74,6 +110,8 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         atualizador.removeCallbacks(atualizarTexto)
+        atualizador.removeCallbacks(verificarToqueLongo)
+        toqueLongo.soltar()
         renderizador.pausar()
         super.onPause()
     }

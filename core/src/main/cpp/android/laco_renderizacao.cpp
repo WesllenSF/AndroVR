@@ -51,15 +51,28 @@ void LacoRenderizacao::superficieDestruida() {
 }
 
 void LacoRenderizacao::pausar() {
+    rastreador_.pausar();  // sensores desligados em segundo plano
     std::unique_lock trava(mutex_);
     pausado_ = true;
     aviso_.notify_all();
 }
 
 void LacoRenderizacao::retomar() {
+    rastreador_.retomar();
     std::unique_lock trava(mutex_);
     pausado_ = false;
     aviso_.notify_all();
+}
+
+void LacoRenderizacao::recentralizar() {
+    rastreador_.recentralizar();
+    std::unique_lock trava(mutex_);
+    ++info_.recentralizacoes;
+}
+
+void LacoRenderizacao::definirRastreamento(bool ligado) {
+    std::unique_lock trava(mutex_);
+    rastreamentoLigado_ = ligado;
 }
 
 void LacoRenderizacao::encerrar() {
@@ -111,6 +124,7 @@ void LacoRenderizacao::executar() {
     bool informacoesLidas = false;
     while (true) {
         int largura = 0, altura = 0;
+        bool rastrear = true;
         {
             std::unique_lock trava(mutex_);
             aviso_.wait(trava, [&] {
@@ -128,6 +142,7 @@ void LacoRenderizacao::executar() {
             largura = egl_.largura();
             altura = egl_.altura();
             estereo_.definirModo(modoPedido_);
+            rastrear = rastreamentoLigado_;
             info_.largura = largura;
             info_.altura = altura;
             if (!informacoesLidas) {
@@ -144,7 +159,7 @@ void LacoRenderizacao::executar() {
             }
         }
 
-        desenharQuadro(largura, altura);
+        desenharQuadro(largura, altura, rastrear);
         bool capturar = false;
         {
             std::unique_lock trava(mutex_);
@@ -172,7 +187,7 @@ void LacoRenderizacao::executar() {
     egl_.encerrar();
 }
 
-void LacoRenderizacao::desenharQuadro(int largura, int altura) {
+void LacoRenderizacao::desenharQuadro(int largura, int altura, bool rastrear) {
     if (!estereo_.preparar(largura, altura)) {
         // Sem o renderizador estéreo, ao menos limpa a tela (o erro já foi para o log).
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -181,8 +196,16 @@ void LacoRenderizacao::desenharQuadro(int largura, int altura) {
         glClear(GL_COLOR_BUFFER_BIT);
         return;
     }
-    // Cabeça parada na origem; a rotação do giroscópio entra na tarefa 0.4.5.
-    estereo_.desenhar(Mat4::identidade());
+    // Pose prevista para quando o quadro aparecer; sem rastreador, a cabeça fica parada.
+    RastreadorCabeca::Pose pose;
+    if (rastrear) pose = rastreador_.pose(RastreadorCabeca::agoraNs() + kPrevisaoNs);
+    {
+        std::unique_lock trava(mutex_);
+        info_.rastreamentoAtivo = pose.ativa;
+        info_.orientacao = pose.orientacao;
+    }
+    estereo_.desenhar(pose.ativa ? visaoDaCabeca(pose.posicao, pose.orientacao)
+                                 : Mat4::identidade());
 }
 
 }  // namespace androvr

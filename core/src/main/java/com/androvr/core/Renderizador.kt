@@ -31,6 +31,12 @@ data class InfoRenderizador(
     /** Modo em uso de fato (nunca AUTOMATICO). */
     val modoAtivo: ModoEstereo,
     val multiviewDisponivel: Boolean,
+    /** A pose do último quadro veio do rastreador da cabeça (falso: cabeça parada). */
+    val rastreamentoAtivo: Boolean,
+    /** Orientação da cabeça no último quadro: quatérnio [x, y, z, w] (mundo → cabeça). */
+    val orientacao: DoubleArray,
+    /** Quantas vezes a visão foi recentralizada desde que o app abriu. */
+    val recentralizacoes: Long,
 )
 
 /** Imagem RGBA (de cima para baixo) dos dois olhos lado a lado. */
@@ -60,6 +66,15 @@ class Renderizador : SurfaceHolder.Callback {
     fun pausar() = nativoPausar()
     fun encerrar() = nativoEncerrar()
 
+    /** A direção para onde a cabeça olha agora vira a frente. */
+    fun recentralizar() = nativoRecentralizar()
+
+    /**
+     * Liga ou desliga o rastreamento da cabeça (padrão: ligado). Desligado, a cabeça fica parada
+     * olhando para a frente; usado nos testes que medem a imagem.
+     */
+    fun definirRastreamento(ligado: Boolean) = nativoDefinirRastreamento(ligado)
+
     /** Escolhe como desenhar os dois olhos; vale a partir do próximo quadro. */
     fun definirModoEstereo(modo: ModoEstereo) = nativoDefinirModoEstereo(modo.codigo)
 
@@ -80,6 +95,9 @@ class Renderizador : SurfaceHolder.Callback {
             largura = n[5].toInt(), altura = n[6].toInt(),
             modoAtivo = ModoEstereo.doCodigo(n[7].toInt()),
             multiviewDisponivel = n[8] != 0.0,
+            rastreamentoAtivo = n[9] != 0.0,
+            orientacao = n.copyOfRange(10, 14),
+            recentralizacoes = n[14].toLong(),
         )
     }
 
@@ -93,5 +111,7 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoInfoNumeros(): DoubleArray
         @JvmStatic external fun nativoCapturarOlhos(limiteMs: Int): Array<Any>?
         @JvmStatic external fun nativoDefinirModoEstereo(modo: Int)
+        @JvmStatic external fun nativoRecentralizar()
+        @JvmStatic external fun nativoDefinirRastreamento(ligado: Boolean)
     }
 }
