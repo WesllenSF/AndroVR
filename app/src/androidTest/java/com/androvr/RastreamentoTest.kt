@@ -29,6 +29,7 @@ class RastreamentoTest {
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             lateinit var atividade: MainActivity
             cenario.onActivity { atividade = it }
+            esperarTelaDeitada(atividade.renderizador)
             bloco(atividade, atividade.renderizador)
         }
     }
@@ -97,7 +98,7 @@ class RastreamentoTest {
         // não acerta a frente nessa posição, que não acontece com o óculos no rosto.
         val tombamento = tombamentoGraus(info.orientacao)
         assumeTrue("celular em pé na vertical (cabeça tombada ${tombamento.toInt()}°)", abs(tombamento) < 30)
-        assertTrue("guinada depois de recentralizar: $guinada°", abs(guinada!!) < 5)
+        assertTrue("guinada depois de recentralizar: $guinada° (tombamento ${tombamento.toInt()}°)", abs(guinada!!) < 5)
     }
 
     private fun tocar(atividade: MainActivity, duracaoMs: Long) {

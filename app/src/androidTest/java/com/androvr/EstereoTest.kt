@@ -37,6 +37,7 @@ class EstereoTest {
         lateinit var renderizador: Renderizador
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             cenario.onActivity { renderizador = it.renderizador }
+            esperarTelaDeitada(renderizador)
             // Cabeça parada olhando para a frente: a posição dos cubos não pode depender de como
             // o celular está apoiado.
             renderizador.definirRastreamento(false)

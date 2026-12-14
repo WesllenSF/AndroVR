@@ -5,7 +5,6 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.InputDevice
-import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.Button
@@ -21,7 +20,7 @@ import java.util.Locale
  * Tela de configurações, usada com o celular fora do óculos (vertical). Aberta pela engrenagem
  * da tela VR. Tem o painel de diagnóstico e o controle (tarefa 1.1.3): nomes PlayStation/Xbox,
  * qual botão faz cada ação (tocar na ação e apertar o botão novo) e um teste ao vivo do
- * joystick. O menu completo vem na tarefa 2.5.1.
+ * joystick. O botão de "Voltar" do controle (padrão ◯) ou o voltar do celular fecham a tela. O menu completo vem na tarefa 2.5.1.
  */
 class ConfiguracoesActivity : Activity() {
     private lateinit var config: Configuracoes
@@ -106,7 +105,7 @@ class ConfiguracoesActivity : Activity() {
                 addView(titulo("Controle"))
                 addView(texto("Nomes dos botões:"))
                 addView(estilos)
-                addView(texto("Toque numa ação e aperte o botão novo no controle.", suave = true))
+                addView(texto("Toque numa ação e aperte o botão novo no controle. Para sair, aperte o botão de voltar.", suave = true))
                 botoesAcao.values.forEach { addView(it) }
                 addView(restaurar)
                 addView(titulo("Teste do controle"))
@@ -116,9 +115,15 @@ class ConfiguracoesActivity : Activity() {
         atualizarTextos()
     }
 
-    /** Botão apertado: se uma ação espera botão novo, ela fica com ele (e é salva). */
+    /**
+     * Botão apertado: se uma ação espera botão novo, ela fica com ele (e é salva); senão, o
+     * botão da ação "Voltar" (padrão ◯) fecha a tela (BUG-011).
+     */
     private fun escolher(botao: BotaoControle) {
-        val acao = aguardandoBotao ?: return
+        val acao = aguardandoBotao ?: run {
+            if (mapeamento.acaoAoApertar(botao) == AcaoControle.VOLTAR) finish()
+            return
+        }
         mapeamento.atribuir(acao, botao)
         config.mapeamentoControle = mapeamento
         aguardandoBotao = null
@@ -150,15 +155,8 @@ class ConfiguracoesActivity : Activity() {
         )
     }
 
-    private fun ehDoControle(evento: InputEvent): Boolean {
-        val fontes = InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK
-        return evento.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
-            evento.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
-            ((evento.device?.sources ?: 0) and fontes) != 0
-    }
-
     override fun dispatchKeyEvent(evento: KeyEvent): Boolean {
-        if (ehDoControle(evento) &&
+        if (EntradaControle.ehDoControle(evento) &&
             (evento.action == KeyEvent.ACTION_DOWN || evento.action == KeyEvent.ACTION_UP)
         ) {
             // Como na tela VR: o "voltar" de alguns controles é o ◯/B.

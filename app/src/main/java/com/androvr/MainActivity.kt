@@ -13,7 +13,6 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.InputDevice
-import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceView
@@ -229,15 +228,8 @@ class MainActivity : Activity() {
     var nomeControle: String? = null
         private set
 
-    private fun ehDoControle(evento: InputEvent): Boolean {
-        val fontes = InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK
-        return evento.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
-            evento.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
-            ((evento.device?.sources ?: 0) and fontes) != 0
-    }
-
     override fun dispatchKeyEvent(evento: KeyEvent): Boolean {
-        if (ehDoControle(evento) &&
+        if (EntradaControle.ehDoControle(evento) &&
             (evento.action == KeyEvent.ACTION_DOWN || evento.action == KeyEvent.ACTION_UP)
         ) {
             // Alguns controles mandam "voltar" no lugar do B; sem tratar, ele fecharia o app.

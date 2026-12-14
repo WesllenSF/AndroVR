@@ -21,6 +21,7 @@ class MultiviewTest {
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             lateinit var r: Renderizador
             cenario.onActivity { r = it.renderizador }
+            esperarTelaDeitada(r)
             // Cabeça parada: as imagens comparadas não podem depender de como o celular está.
             r.definirRastreamento(false)
             try {

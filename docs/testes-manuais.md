@@ -79,9 +79,11 @@ Formato de cada item:
 - Passos: (1) engrenagem → Configurações → seção "Controle": conferir os nomes PlayStation
   (✕ seleciona, ◯ volta, Options menu, segurar Options recentraliza); trocar para Xbox e voltar;
   apertar botões e mexer os analógicos e gatilhos olhando o "Teste do controle"; tocar em
-  "Voltar" e apertar △, depois "Restaurar botões padrão". (2) Celular no óculos: virar ~90° para
+  "Voltar" e apertar △, depois "Restaurar botões padrão"; sair com o ◯ e, de novo, com o gesto
+  de voltar do celular (BUG-011). (2) Celular no óculos: virar ~90° para
   um lado, segurar Options 1 s
 - Esperado: (1) o teste mostra cada botão com o nome certo e a ação dele; os analógicos vão de
-  -1 a +1; a troca de botão fica salva e o padrão volta. (2) os cubos voltam para a frente; um
+  -1 a +1; a troca de botão fica salva e o padrão volta; o ◯ e o gesto de voltar levam de volta
+  à tela VR. (2) os cubos voltam para a frente; um
   toque curto em Options não recentraliza
 - Resultado da última execução: ainda não executado

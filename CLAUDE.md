@@ -151,7 +151,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 ## Estado atual
 - Data: 2026-12-14
 - Fase: 0 quase toda (0.5.1 a 0.5.6 esperam o Redmi); fase 1 começada no S20 a pedido do usuário
-  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica), 1.1.2 e 1.1.3. BUG-001 a BUG-010 corrigidos.
+  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica), 1.1.2 e 1.1.3. BUG-001 a BUG-011 corrigidos.
 - Próxima tarefa: 1.2.1 (modelo de dados do perfil de calibração).
 - Tarefa em andamento: 0.5.1 (medir qps) — S20 medido (60,3 qps, 0–0,1% atrasados); falta medir
   no Redmi. A medição é o `MedicaoQuadrosTest` (roda na suíte; números em
@@ -175,6 +175,8 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
   salvo em `Configuracoes`; seção "Controle" na `ConfiguracoesActivity` (teste ao vivo e troca de
   botão). Padrão PlayStation: ✕ seleciona, ◯ volta, Options menu, segurar Options 1 s
   recentraliza. Selecionar/voltar/menu só ganham uso na fase 2. TM-006.
+- BUG-011: evento só é do joystick com todos os bits de GAMEPAD/JOYSTICK (`EntradaControle`); o
+  teclado do sistema (gesto de voltar) não é controle. Nas Configurações o botão de "Voltar" fecha.
 - BUG-009: o laço desenha no ritmo da tela (`android/sinal_vsync.*`, Choreographer) e o
   `nucleo/controle_fila_quadros.*` pula uma atualização quando sobra quadro na fila.
 - BUG-010: o compositor do Android às vezes leva uma atualização a mais para mostrar o quadro

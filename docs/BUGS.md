@@ -206,3 +206,22 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   compositor)
 - Teste manual: não se aplica
 - Status: corrigido
+
+## BUG-011: Configurações não fecham com o gesto de voltar nem com o ◯
+- Data: 2026-12-14
+- Aparelho / Android: Galaxy S20 FE SM-G781B (Android 13), achado pelo usuário
+- Passos: tocar na engrenagem da tela VR; nas Configurações, fazer o gesto de voltar do celular
+  ou apertar ◯ no controle
+- Esperado: volta para a tela VR
+- Obtido: fica nas Configurações; só sai pela tela de apps recentes. Na tela VR o gesto de
+  voltar também deixou de fechar o app (desde a 1.1.2)
+- Causa: `ehDoControle` tomava como controle qualquer aparelho cujas fontes tivessem *algum* bit
+  em comum com GAMEPAD/JOYSTICK. O teclado virtual do sistema (de onde vem o gesto de voltar,
+  fontes 0x101) tem o bit de "botão" (0x001) em comum com o GAMEPAD (0x401), então o voltar
+  virava o ◯/B do controle e era consumido. E nas Configurações o ◯ só servia para o teste do
+  controle e para escolher botão, nunca para voltar
+- Correção: a fonte só conta como controle se tiver todos os bits do GAMEPAD ou do JOYSTICK
+  (`EntradaControle.ehDoControle`, usada nas duas telas). Nas Configurações, o botão da ação
+  "Voltar" (padrão ◯) fecha a tela quando nenhuma ação espera um botão novo
+- Teste de regressão: `Bug011VoltarConfiguracoesTest`
+- Teste manual: TM-006 (passo de sair das Configurações)
