@@ -39,6 +39,13 @@ public:
      * / kInvalido.
      */
     int64_t momentoNaTela(uint64_t id);
+    /**
+     * Quando o compositor do Android (SurfaceFlinger) pegou o quadro [id] para montar a tela
+     * (CLOCK_MONOTONIC, ns), ou kPendente / kInvalido. É a parte do atraso que o app controla:
+     * daí até a tela é o compositor (BUG-010).
+     */
+    int64_t momentoCaptura(uint64_t id);
+    bool temCaptura() const { return captura_; }
     int largura() const;
     int altura() const;
 
@@ -50,6 +57,8 @@ private:
 
     void ligarCarimbos();
     bool carimbos_ = false;
+    bool captura_ = false;
+    int64_t carimbo(uint64_t id, EGLint qual);
     PFNEGLGETNEXTFRAMEIDANDROIDPROC proximoId_ = nullptr;
     PFNEGLGETFRAMETIMESTAMPSANDROIDPROC carimbosDoQuadro_ = nullptr;
 };

@@ -152,6 +152,7 @@ void LacoRenderizacao::executar() {
                 egl_.destruirSuperficie();
                 if (janela_ != nullptr) egl_.criarSuperficie(janela_);
                 latencia_.esquecerPendentes();  // os números dos quadros recomeçam
+                latenciaCaptura_.esquecerPendentes();
                 fila_.recomecar();
                 versaoAplicada_ = versaoJanela_;
                 aviso_.notify_all();
@@ -212,13 +213,24 @@ void LacoRenderizacao::executar() {
 
         std::unique_lock trava(mutex_);
         if (comId) latencia_.quadroEnviado(idQuadro, poseLidaNs_);
+        if (comId && egl_.temCaptura()) latenciaCaptura_.quadroEnviado(idQuadro, poseLidaNs_);
         if (egl_.temCarimbos()) {
+            latencia_.consultar([this](uint64_t id) { return egl_.momentoNaTela(id); });
+        }
+        if (egl_.temCaptura()) {
             const double qps = contador_.qps();
             const int64_t periodo = qps > 20 ? static_cast<int64_t>(1e9 / qps) : 16'666'667;
-            latencia_.consultar([this](uint64_t id) { return egl_.momentoNaTela(id); },
-                                [&](int64_t atraso) {
-                                    if (fila_.registrar(atraso, periodo)) pularVsync_ = true;
-                                });
+            latenciaCaptura_.consultar([this](uint64_t id) { return egl_.momentoCaptura(id); },
+                               [&](int64_t atraso) {
+                                   if (fila_.registrar(atraso, periodo)) {
+                                       pularVsync_ = true;
+                                       LOG_I("fila: pulo %lld (patamar %.1f ms, atraso %.1f ms)",
+                                             static_cast<long long>(fila_.pulos()),
+                                             fila_.patamarNs() / 1e6, atraso / 1e6);
+                                   }
+                               });
+            const int64_t c = latenciaCaptura_.medianaRecenteNs();
+            info_.capturaRecenteMs = c >= 0 ? static_cast<double>(c) / 1e6 : -1;
         }
         const int64_t recente = latencia_.medianaRecenteNs();
         info_.atrasoMedido = egl_.temCarimbos();

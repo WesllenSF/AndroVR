@@ -44,11 +44,11 @@ Java_com_androvr_core_Renderizador_nativoInfoTexto(JNIEnv* env, jclass) {
 
 // [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura, modoAtivo, multiviewDisponivel,
 //  rastreamentoAtivo, orientação x, y, z, w, recentralizações, atrasoMedido, atrasoRecenteMs,
-//  previsaoMs, primeiroQuadroMs]
+//  previsaoMs, primeiroQuadroMs, capturaRecenteMs]
 extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
     const auto i = LacoRenderizacao::instancia().info();
-    constexpr jsize kTotal = 19;
+    constexpr jsize kTotal = 20;
     const jdouble valores[kTotal] = {
         static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor), i.qps, i.piorQuadroMs,
         static_cast<jdouble>(i.quadros), static_cast<jdouble>(i.largura),
@@ -56,7 +56,7 @@ Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
         i.multiviewDisponivel ? 1.0 : 0.0, i.rastreamentoAtivo ? 1.0 : 0.0, i.orientacao.x,
         i.orientacao.y, i.orientacao.z, i.orientacao.w, static_cast<jdouble>(i.recentralizacoes),
         i.atrasoMedido ? 1.0 : 0.0, i.atrasoRecenteMs, i.previsaoMs,
-        static_cast<jdouble>(i.primeiroQuadroMs)};
+        static_cast<jdouble>(i.primeiroQuadroMs), i.capturaRecenteMs};
     jdoubleArray resultado = env->NewDoubleArray(kTotal);
     env->SetDoubleArrayRegion(resultado, 0, kTotal, valores);
     return resultado;

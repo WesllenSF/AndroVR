@@ -36,6 +36,8 @@ struct InfoRenderizacao {
     bool atrasoMedido = false;   // o aparelho informa quando o quadro aparece na tela
     double atrasoRecenteMs = -1; // mediana recente do atraso pose → tela (-1: ainda sem)
     double previsaoMs = 0;       // quanto à frente a pose está sendo prevista
+    /** Mediana recente do atraso pose → compositor pegar o quadro (a parte do app; -1: sem). */
+    double capturaRecenteMs = -1;
     /** Quando o primeiro quadro da cena foi entregue à tela neste processo (CLOCK_MONOTONIC,
      *  ms; o mesmo relógio do SystemClock.uptimeMillis). 0 = ainda nenhum. */
     int64_t primeiroQuadroMs = 0;
@@ -119,7 +121,8 @@ private:
      */
     static constexpr int64_t kPrevisaoMinimaNs = 10'000'000;
     static constexpr int64_t kPrevisaoMaximaNs = 100'000'000;
-    MedidorLatencia latencia_;     // protegido pelo mutex_
+    MedidorLatencia latencia_;     // protegido pelo mutex_; pose → tela
+    MedidorLatencia latenciaCaptura_;  // protegido pelo mutex_; pose → compositor pegar (BUG-010)
     int64_t poseLidaNs_ = 0;       // só usado pela linha de renderização
     RastreadorCabeca rastreador_;  // tem a sua própria trava
     /**
@@ -128,7 +131,8 @@ private:
      */
     SinalVsync vsync_;             // tem a sua própria trava
     uint64_t ultimoVsync_ = 0;     // só usado pela linha de renderização
-    ControleFilaQuadros fila_;     // protegido pelo mutex_; esvazia a sobra na fila (BUG-009)
+    /** Esvazia a sobra na fila (BUG-009), olhando o atraso até o compositor pegar (BUG-010). */
+    ControleFilaQuadros fila_;     // protegido pelo mutex_
     bool pularVsync_ = false;      // protegido pelo mutex_
     /** Sem aviso do vsync por este tempo, desenha assim mesmo (nunca trava a tela). */
     static constexpr int kEsperaMaximaVsyncMs = 50;

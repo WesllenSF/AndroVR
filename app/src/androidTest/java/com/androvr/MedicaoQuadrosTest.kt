@@ -65,8 +65,9 @@ class MedicaoQuadrosTest {
         val atraso = m.atraso?.let {
             String.format(
                 Locale.ROOT, "atraso pose→tela: média %.1f ms, mediana %.1f ms, p99 %.1f ms, " +
-                    "pior %.1f ms (%d amostras); previsão %.1f ms",
+                    "pior %.1f ms (%d amostras); previsão %.1f ms; até o compositor pegar %.1f ms",
                 it.mediaMs, it.medianaMs, it.p99Ms, it.piorMs, it.amostras, i.previsaoMs,
+                i.capturaRecenteMs ?: -1.0,
             )
         } ?: "atraso pose→tela: não informado pelo aparelho"
         Log.i(

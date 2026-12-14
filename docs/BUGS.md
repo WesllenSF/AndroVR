@@ -183,3 +183,26 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   controle em `core/src/test/cpp/controle_fila_quadros_test.cpp`
 - Teste manual: docs/testes-manuais.md#tm-004 (câmera lenta)
 - Status: corrigido
+
+## BUG-010: atraso volta a 48 ms quando o compositor do Android leva um quadro a mais
+- Data: 2026-12-14
+- Aparelho / Android: Galaxy S20 FE SM-G781B (Android 13), adb pelo Wi-Fi, fora do carregador,
+  estado térmico "morno"
+- Passos: rodar a suíte (ou `Bug009FilaQuadrosTest`) depois de o celular aquecer
+- Esperado: o teste do BUG-009 passa (sem fila de quadros) e o controle da fila não pula à toa
+- Obtido: atraso pose → tela de ~48 ms em toda abertura e o teste falha (máximo 45 ms). Medindo
+  cada etapa: a GPU termina em ~2 ms, o compositor (SurfaceFlinger) pega o quadro em ~17 ms (na
+  atualização seguinte, sem fila), mas o quadro só aparece em ~48 ms: o compositor levou duas
+  atualizações em vez de uma para mostrar. Mais cedo, no mesmo aparelho e código, eram ~31,5 ms
+- Causa: o teste e o `ControleFilaQuadros` olham o momento em que o quadro aparece na tela, que
+  inclui a parte do compositor, fora do controle do app e variável. Uma fila de quadros (o que
+  o app controla) aparece no momento em que o compositor pega o quadro
+- Correção: o app mede também quando o compositor pega o quadro
+  (`EGL_COMPOSITION_LATCH_TIME_ANDROID`, `ContextoEgl::momentoCaptura`). O `ControleFilaQuadros`
+  e o `Bug009FilaQuadrosTest` passam a usar esse atraso (S20: ~16,3 ms; máximo no teste 27 ms,
+  1,6 período). A previsão da pose continua usando o atraso até a tela (é o que o olho vê)
+- Teste de regressão: `Bug009FilaQuadrosTest` (falhava com 48 ms sem fila; continua falhando
+  com a fila do BUG-009: confirmado desligando o desenho no ritmo da tela, 59 ms até o
+  compositor)
+- Teste manual: não se aplica
+- Status: corrigido

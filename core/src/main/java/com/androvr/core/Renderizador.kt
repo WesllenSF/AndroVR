@@ -48,6 +48,11 @@ data class InfoRenderizador(
      * SystemClock.uptimeMillis; null enquanto nenhum.
      */
     val primeiroQuadroMs: Long?,
+    /**
+     * Mediana recente do atraso entre ler a pose e o compositor do Android pegar o quadro, em ms:
+     * a parte do atraso que o app controla (o resto até a tela é do compositor). null: sem medida.
+     */
+    val capturaRecenteMs: Double?,
 )
 
 /** Resultado de uma medição longa dos quadros (tarefa 0.5.1). Tempos em milissegundos. */
@@ -161,6 +166,7 @@ class Renderizador : SurfaceHolder.Callback {
             atrasoRecenteMs = n[16].takeIf { it >= 0 },
             previsaoMs = n[17],
             primeiroQuadroMs = n[18].toLong().takeIf { it > 0 },
+            capturaRecenteMs = n[19].takeIf { it >= 0 },
         )
     }
 

@@ -78,12 +78,14 @@ void ContextoEgl::ligarCarimbos() {
     if (proximoId_ == nullptr || carimbosDoQuadro_ == nullptr || suportado == nullptr) return;
     if (!eglSurfaceAttrib(display_, superficie_, EGL_TIMESTAMPS_ANDROID, EGL_TRUE)) return;
     carimbos_ = suportado(display_, superficie_, EGL_DISPLAY_PRESENT_TIME_ANDROID) == EGL_TRUE;
+    captura_ = carimbos_ &&
+               suportado(display_, superficie_, EGL_COMPOSITION_LATCH_TIME_ANDROID) == EGL_TRUE;
     LOG_I("atraso: %s", carimbos_ ? "medido pelo momento em que o quadro aparece na tela"
                                   : "o aparelho não informa o momento na tela");
 }
 
 bool ContextoEgl::proximoQuadro(uint64_t* id) {
-    if (!carimbos_) return false;
+    if (!carimbos_) return false;  // sem carimbos não há o que casar com o número
     EGLuint64KHR numero = 0;
     if (!proximoId_(display_, superficie_, &numero)) return false;
     *id = numero;
@@ -91,8 +93,15 @@ bool ContextoEgl::proximoQuadro(uint64_t* id) {
 }
 
 int64_t ContextoEgl::momentoNaTela(uint64_t id) {
-    if (!carimbos_) return MedidorLatencia::kInvalido;
-    const EGLint pedido[] = {EGL_DISPLAY_PRESENT_TIME_ANDROID};
+    return carimbos_ ? carimbo(id, EGL_DISPLAY_PRESENT_TIME_ANDROID) : MedidorLatencia::kInvalido;
+}
+
+int64_t ContextoEgl::momentoCaptura(uint64_t id) {
+    return captura_ ? carimbo(id, EGL_COMPOSITION_LATCH_TIME_ANDROID) : MedidorLatencia::kInvalido;
+}
+
+int64_t ContextoEgl::carimbo(uint64_t id, EGLint qual) {
+    const EGLint pedido[] = {qual};
     EGLnsecsANDROID valor = 0;
     // Falha (quadro velho demais, fora do histórico do EGL): nunca vai saber.
     if (!carimbosDoQuadro_(display_, superficie_, id, 1, pedido, &valor)) {
@@ -110,6 +119,7 @@ void ContextoEgl::destruirSuperficie() {
     eglDestroySurface(display_, superficie_);
     superficie_ = EGL_NO_SURFACE;
     carimbos_ = false;
+    captura_ = false;
 }
 
 void ContextoEgl::encerrar() {
