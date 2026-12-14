@@ -11,8 +11,10 @@
 #include "android/contexto_egl.h"
 #include "android/rastreador_cabeca.h"
 #include "android/renderizador_estereo.h"
+#include "android/sinal_vsync.h"
 #include "nucleo/contador_quadros.h"
 #include "nucleo/estatistica_quadros.h"
+#include "nucleo/controle_fila_quadros.h"
 #include "nucleo/medidor_latencia.h"
 #include "nucleo/imagem.h"
 #include "nucleo/modo_estereo.h"
@@ -117,6 +119,16 @@ private:
     MedidorLatencia latencia_;     // protegido pelo mutex_
     int64_t poseLidaNs_ = 0;       // só usado pela linha de renderização
     RastreadorCabeca rastreador_;  // tem a sua própria trava
+    /**
+     * Um quadro por atualização da tela, começando logo depois dela (BUG-009): sem isso o laço
+     * enche a fila da superfície e cada quadro espera 3 a 4 períodos depois de ler a pose.
+     */
+    SinalVsync vsync_;             // tem a sua própria trava
+    uint64_t ultimoVsync_ = 0;     // só usado pela linha de renderização
+    ControleFilaQuadros fila_;     // protegido pelo mutex_; esvazia a sobra na fila (BUG-009)
+    bool pularVsync_ = false;      // protegido pelo mutex_
+    /** Sem aviso do vsync por este tempo, desenha assim mesmo (nunca trava a tela). */
+    static constexpr int kEsperaMaximaVsyncMs = 50;
 
     ContextoEgl egl_;              // só usado pela linha de renderização
     RenderizadorEstereo estereo_;  // só usado pela linha de renderização

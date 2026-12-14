@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <map>
+#include <vector>
 
 using androvr::MedidorLatencia;
 
@@ -121,4 +122,15 @@ TEST(MedidorLatencia, EsquecerPendentes) {
     m.quadroEnviado(1, 0);
     m.esquecerPendentes();
     EXPECT_EQ(m.pendentes(), 0u);
+}
+
+TEST(MedidorLatencia, AvisaCadaAtrasoNovo) {
+    MedidorLatencia m;
+    m.quadroEnviado(1, 0);
+    m.quadroEnviado(2, 0);
+    std::vector<int64_t> vistos;
+    m.consultar([](uint64_t id) { return id == 1 ? 30 * kMs : MedidorLatencia::kPendente; },
+                [&](int64_t a) { vistos.push_back(a); });
+    ASSERT_EQ(vistos.size(), 1u);
+    EXPECT_EQ(vistos[0], 30 * kMs);
 }

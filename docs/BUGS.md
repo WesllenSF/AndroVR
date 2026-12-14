@@ -159,3 +159,27 @@ Todo bug é registrado aqui **antes** de ser corrigido e ganha um teste de regre
   delas vazia); confirmado que falha com a lógica antiga
 - Teste manual: não se aplica
 - Status: corrigido
+
+## BUG-009: quadros enfileirados deixam o atraso pose → tela em ~75 ms
+- Data: 2026-12-14
+- Aparelho / Android: Galaxy S20 FE SM-G781B (Android 13), adb pelo Wi-Fi, sem óculos
+- Passos: rodar `MedicaoQuadrosTest` (tarefa 0.5.2) e ler `adb logcat -d -s AndroVR-Medicao`
+- Esperado: atraso entre ler a pose da cabeça e o quadro aparecer na tela perto de 2 períodos
+  da tela (~33 ms a 60 Hz), a caminho da meta de 30 ms do movimento → imagem
+- Obtido: ~75 ms (p99 78 ms) nos dois modos de estéreo, a 60 qps estáveis
+- Causa: o laço de renderização desenha o próximo quadro assim que o anterior é entregue; só
+  para quando a fila da superfície (3 buffers) enche. Cada quadro passa então 3 a 4 períodos
+  da tela esperando na fila depois de a pose ser lida
+- Correção: o laço desenha um quadro por atualização da tela, logo depois do aviso do
+  Choreographer (`android/sinal_vsync.*`); atualizações que passam durante o desenho não contam.
+  Mesmo assim um quadro pode sobrar na fila ao criar a superfície (o atraso ficava em ~48 ms,
+  um período a mais, na 4ª abertura do app). O `ControleFilaQuadros` (`nucleo/`) compara a
+  mediana do atraso medido com o menor patamar visto e pula uma atualização quando passa dele
+  em mais de meio período; a primeira janela de cada superfície faz um pulo de sondagem.
+  Resultado no S20: 31,5 ms (p99 32 ms), 60,3 qps
+- Teste de regressão: `app/src/androidTest/java/com/androvr/Bug009FilaQuadrosTest.kt` (ao abrir,
+  ao trocar o modo de estéreo e em 4 aberturas seguidas; máximo 45 ms). Confirmado que falha
+  sem a correção (77,2 ms) e sem o controle da fila (48,3 ms na 4ª abertura). Lógica do
+  controle em `core/src/test/cpp/controle_fila_quadros_test.cpp`
+- Teste manual: docs/testes-manuais.md#tm-004 (câmera lenta)
+- Status: corrigido

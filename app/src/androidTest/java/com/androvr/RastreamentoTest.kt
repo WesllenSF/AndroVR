@@ -74,6 +74,15 @@ class RastreamentoTest {
         assertTrue("não voltou a rastrear", esperar(r) { it.rastreamentoAtivo }.rastreamentoAtivo)
     }
 
+    /**
+     * Quanto a cabeça está tombada de lado, em graus: a componente vertical do lado direito da
+     * cabeça (primeira linha da rotação mundo → cabeça).
+     */
+    private fun tombamentoGraus(q: DoubleArray): Double {
+        val (x, y, z, w) = q
+        return Math.toDegrees(kotlin.math.asin((2 * (x * y - w * z)).coerceIn(-1.0, 1.0)))
+    }
+
     @Test
     fun recentralizarDeixaAGuinadaEmZero() = comAtividade { _, r ->
         esperar(r) { it.rastreamentoAtivo }
@@ -84,6 +93,10 @@ class RastreamentoTest {
         assertEquals("quatérnio sem norma 1", 1.0, norma(info.orientacao), 0.01)
         val guinada = guinadaGraus(info.orientacao)
         assumeTrue("celular deitado: a guinada não tem sentido olhando para baixo", guinada != null)
+        // Celular em pé na vertical = cabeça tombada 90° de lado: o recentralizar do Cardboard
+        // não acerta a frente nessa posição, que não acontece com o óculos no rosto.
+        val tombamento = tombamentoGraus(info.orientacao)
+        assumeTrue("celular em pé na vertical (cabeça tombada ${tombamento.toInt()}°)", abs(tombamento) < 30)
         assertTrue("guinada depois de recentralizar: $guinada°", abs(guinada!!) < 5)
     }
 

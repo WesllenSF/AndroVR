@@ -56,6 +56,7 @@ Formato de cada item:
 - Esperado: diferença média de no máximo 7 quadros do vídeo (30 ms). Como a pose é prevista,
   a imagem pode passar um pouco do ponto na inversão; anotar a diferença e se a imagem "passa
   do ponto"
-- Referência da medição pelo app (`MedicaoQuadrosTest`, 2026-12-14): S20 ~75 ms do instante em
-  que a pose é lida até o quadro aparecer na tela (sem contar o sensor e os pixels)
+- Referência da medição pelo app (`MedicaoQuadrosTest`, 2026-12-14): S20 ~31,5 ms do instante
+  em que a pose é lida até o quadro aparecer na tela (sem contar o sensor e os pixels; era ~75 ms
+  antes do BUG-009)
 - Resultado da última execução: ainda não executado

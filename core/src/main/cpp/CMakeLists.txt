@@ -18,6 +18,7 @@ add_library(androvr_nucleo STATIC
     nucleo/pose_cabeca.cpp
     nucleo/estatistica_quadros.cpp
     nucleo/medidor_latencia.cpp
+    nucleo/controle_fila_quadros.cpp
 )
 target_include_directories(androvr_nucleo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(androvr_nucleo PRIVATE -Wall -Wextra)
@@ -53,6 +54,7 @@ if(ANDROID)
         android/laco_renderizacao.cpp
         android/renderizador_estereo.cpp
         android/rastreador_cabeca.cpp
+        android/sinal_vsync.cpp
     )
     target_link_libraries(androvr PRIVATE androvr_nucleo cardboard_sdk android EGL GLESv3 log)
     target_compile_options(androvr PRIVATE -Wall -Wextra)

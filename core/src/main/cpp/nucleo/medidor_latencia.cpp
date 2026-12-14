@@ -18,7 +18,8 @@ void MedidorLatencia::quadroEnviado(uint64_t id, int64_t poseNs) {
     while (pendentes_.size() > kMaximoPendentes) pendentes_.pop_front();
 }
 
-void MedidorLatencia::consultar(const std::function<int64_t(uint64_t)>& momentoNaTela) {
+void MedidorLatencia::consultar(const std::function<int64_t(uint64_t)>& momentoNaTela,
+                                const std::function<void(int64_t)>& aoMedir) {
     for (auto it = pendentes_.begin(); it != pendentes_.end();) {
         const int64_t naTela = momentoNaTela(it->id);
         if (naTela == kPendente) {
@@ -27,7 +28,10 @@ void MedidorLatencia::consultar(const std::function<int64_t(uint64_t)>& momentoN
         }
         if (naTela >= 0) {
             const int64_t atraso = naTela - it->poseNs;
-            if (atraso > 0 && atraso < kAtrasoMaximoNs) registrar(atraso);
+            if (atraso > 0 && atraso < kAtrasoMaximoNs) {
+                registrar(atraso);
+                if (aoMedir) aoMedir(atraso);
+            }
         }
         it = pendentes_.erase(it);
     }

@@ -53,6 +53,7 @@ void LacoRenderizacao::superficieDestruida() {
 
 void LacoRenderizacao::pausar() {
     rastreador_.pausar();  // sensores desligados em segundo plano
+    vsync_.pausar();
     std::unique_lock trava(mutex_);
     pausado_ = true;
     aviso_.notify_all();
@@ -60,6 +61,7 @@ void LacoRenderizacao::pausar() {
 
 void LacoRenderizacao::retomar() {
     rastreador_.retomar();
+    vsync_.retomar();
     std::unique_lock trava(mutex_);
     pausado_ = false;
     aviso_.notify_all();
@@ -150,6 +152,7 @@ void LacoRenderizacao::executar() {
                 egl_.destruirSuperficie();
                 if (janela_ != nullptr) egl_.criarSuperficie(janela_);
                 latencia_.esquecerPendentes();  // os números dos quadros recomeçam
+                fila_.recomecar();
                 versaoAplicada_ = versaoJanela_;
                 aviso_.notify_all();
                 continue;
@@ -174,6 +177,16 @@ void LacoRenderizacao::executar() {
             }
         }
 
+        // Espera a próxima atualização da tela para ler a pose e desenhar (BUG-009). Com um
+        // quadro sobrando na fila, espera uma a mais: a tela repete um quadro e a sobra sai.
+        bool pular = false;
+        {
+            std::unique_lock trava(mutex_);
+            pular = pularVsync_;
+            pularVsync_ = false;
+        }
+        ultimoVsync_ = vsync_.esperarDepoisDe(ultimoVsync_, kEsperaMaximaVsyncMs);
+        if (pular) ultimoVsync_ = vsync_.esperarDepoisDe(ultimoVsync_, kEsperaMaximaVsyncMs);
         desenharQuadro(largura, altura, rastrear);
         bool capturar = false;
         {
@@ -193,11 +206,19 @@ void LacoRenderizacao::executar() {
         uint64_t idQuadro = 0;
         const bool comId = egl_.proximoQuadro(&idQuadro);
         const bool ok = egl_.trocarBuffers();
+        // Atualizações que passaram enquanto o quadro era desenhado não contam: o próximo quadro
+        // espera uma nova. Assim um quadro atrasado faz pular uma vez e a fila não cresce.
+        ultimoVsync_ = vsync_.atual();
 
         std::unique_lock trava(mutex_);
         if (comId) latencia_.quadroEnviado(idQuadro, poseLidaNs_);
         if (egl_.temCarimbos()) {
-            latencia_.consultar([this](uint64_t id) { return egl_.momentoNaTela(id); });
+            const double qps = contador_.qps();
+            const int64_t periodo = qps > 20 ? static_cast<int64_t>(1e9 / qps) : 16'666'667;
+            latencia_.consultar([this](uint64_t id) { return egl_.momentoNaTela(id); },
+                                [&](int64_t atraso) {
+                                    if (fila_.registrar(atraso, periodo)) pularVsync_ = true;
+                                });
         }
         const int64_t recente = latencia_.medianaRecenteNs();
         info_.atrasoMedido = egl_.temCarimbos();

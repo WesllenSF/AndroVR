@@ -56,7 +56,7 @@ reais medidos para confirmar as metas.
   - S20 (2026-12-14, painel desligado, rastreamento ligado): multiview 60,3 qps, mediana 16,6 ms, p99 19,8 ms, pior 22,3 ms, 0 atrasados; sequencial 60,3 qps, p99 19,9 ms, pior 26,2 ms, 1 atrasado em 904 (0,1%). O "pior quadro de 20 ms" era variação do horário, não quadro perdido.
   - Falta: Redmi Note 8
 - [ ] 0.5.2 Medir atraso movimento → imagem (meta R: < 30 ms) — medição pelo app (momento em que o quadro aparece na tela, `EGL_ANDROID_get_frame_timestamps`, no `MedicaoQuadrosTest`) e física com câmera lenta (TM-004); a previsão da pose passou a usar o atraso medido
-  - S20 (2026-12-14): ~75 ms da leitura da pose até a tela (p99 78 ms), nos dois modos: **acima da meta**; provável fila de 3–4 quadros
+  - S20 (2026-12-14): era ~75 ms (fila de quadros, BUG-009); corrigido para **31,5 ms** da leitura da pose até a tela (p99 32 ms), nos dois modos, com 60,3 qps. Sem contar o sensor e os pixels, ainda um pouco acima dos 30 ms
   - Falta: Redmi Note 8 e o TM-004
 - [ ] 0.5.3 Medir memória do app base (meta: < 350 MB) e tamanho do APK (meta: < 40 MB)
 - [ ] 0.5.4 Medir tempo de abertura até a cena (meta: < 3 s)

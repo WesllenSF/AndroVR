@@ -37,9 +37,10 @@ public:
 
     /**
      * Pergunta a [momentoNaTela] (id → instante, kPendente ou kInvalido) pelos quadros
-     * pendentes e registra os atrasos já conhecidos.
+     * pendentes e registra os atrasos já conhecidos; [aoMedir] (opcional) recebe cada atraso novo.
      */
-    void consultar(const std::function<int64_t(uint64_t)>& momentoNaTela);
+    void consultar(const std::function<int64_t(uint64_t)>& momentoNaTela,
+                   const std::function<void(int64_t)>& aoMedir = nullptr);
 
     /** Esquece os quadros pendentes (superfície nova: os números recomeçam). */
     void esquecerPendentes() { pendentes_.clear(); }
