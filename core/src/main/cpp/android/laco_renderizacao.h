@@ -36,6 +36,9 @@ struct InfoRenderizacao {
     bool atrasoMedido = false;   // o aparelho informa quando o quadro aparece na tela
     double atrasoRecenteMs = -1; // mediana recente do atraso pose → tela (-1: ainda sem)
     double previsaoMs = 0;       // quanto à frente a pose está sendo prevista
+    /** Quando o primeiro quadro da cena foi entregue à tela neste processo (CLOCK_MONOTONIC,
+     *  ms; o mesmo relógio do SystemClock.uptimeMillis). 0 = ainda nenhum. */
+    int64_t primeiroQuadroMs = 0;
 };
 
 /** Medição longa: quadros (0.5.1) e atraso pose → tela (0.5.2). */

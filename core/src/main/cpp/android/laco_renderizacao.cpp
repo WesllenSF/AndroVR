@@ -224,6 +224,7 @@ void LacoRenderizacao::executar() {
         info_.atrasoMedido = egl_.temCarimbos();
         info_.atrasoRecenteMs = recente >= 0 ? static_cast<double>(recente) / 1e6 : -1;
         const int64_t agora = agoraNs();
+        if (ok && info_.primeiroQuadroMs == 0) info_.primeiroQuadroMs = agora / 1'000'000;
         contador_.registrar(agora);
         medicao_.registrar(agora);
         info_.modoAtivo = estereo_.modoAtivo();

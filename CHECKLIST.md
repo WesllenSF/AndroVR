@@ -62,7 +62,9 @@ reais medidos para confirmar as metas.
   - APK (2026-12-14): depuração 8,7 MB, lançamento 3,3 MB (sem assinatura). Meta cumprida
   - S20 (2026-12-14): app sozinho 120 MB (gráfica 61, código 26, Java 10, nativa 7); no teste, com o executor junto, 136 MB
   - Falta: memória no Redmi Note 8
-- [ ] 0.5.4 Medir tempo de abertura até a cena (meta: < 3 s)
+- [ ] 0.5.4 Medir tempo de abertura até a cena (meta: < 3 s) — do início do processo até o primeiro quadro da cena na tela, com o app fechado antes (`scripts/medir-abertura.sh`, também na suíte)
+  - S20 (2026-12-14): mediana 370 ms em 5 aberturas (a primeira depois de instalar: ~590 ms)
+  - Falta: Redmi Note 8
 - [ ] 0.5.5 Verificar se o "Google Play Services para RA" (ARCore) instala no R e no S
 - [ ] 0.5.6 Verificar se a MIUI libera a câmera ultra-wide para outros apps (R)
 - [x] 0.5.7 Conferir a versão do S20 FE (Exynos ou Snapdragon) — SM-G781B, Snapdragon 865 (Adreno 650), Android 13

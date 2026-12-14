@@ -43,6 +43,11 @@ data class InfoRenderizador(
     val atrasoRecenteMs: Double?,
     /** Quanto à frente a pose da cabeça está sendo prevista, em ms. */
     val previsaoMs: Double,
+    /**
+     * Quando o primeiro quadro da cena foi entregue à tela neste processo, no relógio do
+     * SystemClock.uptimeMillis; null enquanto nenhum.
+     */
+    val primeiroQuadroMs: Long?,
 )
 
 /** Resultado de uma medição longa dos quadros (tarefa 0.5.1). Tempos em milissegundos. */
@@ -155,6 +160,7 @@ class Renderizador : SurfaceHolder.Callback {
             atrasoMedido = n[15] != 0.0,
             atrasoRecenteMs = n[16].takeIf { it >= 0 },
             previsaoMs = n[17],
+            primeiroQuadroMs = n[18].toLong().takeIf { it > 0 },
         )
     }
 

@@ -119,6 +119,14 @@ else
         apk="$(ls -t APK/AndroVR-*-debug.apk 2>/dev/null | head -1)"
         [[ -n "$apk" ]] && adb install -r "$apk" >/dev/null 2>&1
         registrar "Instrumentados (celular): $(contar_junit "${pastas_instrumentados[@]}")" $codigo
+
+        # Tempo de abertura até a cena (tarefa 0.5.4), com o app recém-reinstalado.
+        etapa "Abertura até a cena (celular)"
+        saida_abertura="$(bash scripts/medir-abertura.sh 3 2>&1)"
+        codigo=$?
+        echo "$saida_abertura"
+        mediana="$(sed -n 's/^mediana: \([0-9]*\) ms.*/\1/p' <<<"$saida_abertura")"
+        registrar "Abertura até a cena (celular): ${mediana:-sem medida} ms (meta < 3000)" $codigo
     fi
 fi
 

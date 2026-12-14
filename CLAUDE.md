@@ -161,6 +161,9 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.5.3 em andamento: APK 8,7 MB (depuração) / 3,3 MB (lançamento), e todo `assemble` falha acima
   de 40 MB (`conferirTamanhoApk*` no `app/build.gradle.kts`). Memória: `MemoriaAppTest`; S20 120 MB
   (app sozinho, `dumpsys meminfo`). Falta a memória no Redmi. Abertura até a tela: 0,58 s no S20.
+- 0.5.4 em andamento: abertura até a cena medida por `scripts/medir-abertura.sh` (log
+  "AndroVR-Abertura" gravado pela `MainActivity`; a suíte roda 3 aberturas no fim). S20: 370 ms.
+  Falta o Redmi.
 - BUG-009: o laço desenha no ritmo da tela (`android/sinal_vsync.*`, Choreographer) e o
   `nucleo/controle_fila_quadros.*` pula uma atualização quando sobra quadro na fila.
 - 0.4.8: painel de diagnóstico (`PainelDiagnostico` puro + `LeitorDiagnostico`), desligado por
@@ -190,3 +193,6 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - BUG-006 a 008 (suíte no Redmi/MIUI): detecção de tela bloqueada no Android 10, tempo de tela
   durante os testes, trava do MIUI de abrir telas (`ExecutorTestes`) e módulo sem testes.
 - O adb pelo Wi-Fi cai com frequência quando o S20 dorme; com o cabo USB ligado junto é mais estável.
+- Se o adb cair no meio da suíte, ela não devolve "permanecer ativo" e o tempo de tela; antes de
+  rodar de novo, conferir (`settings get global stay_on_while_plugged_in`, normal 0), senão a
+  suíte toma os valores alterados como originais. O IP do S20 também pode mudar ao reconectar.

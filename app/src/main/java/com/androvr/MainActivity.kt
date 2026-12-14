@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
      */
     private val atualizarTexto = object : Runnable {
         override fun run() {
+            registrarAbertura()
             val recentralizou = SystemClock.uptimeMillis() < avisoRecentralizadoAteMs
             if (painelLigado) {
                 val i = renderizador.info()
@@ -176,7 +178,22 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /**
+     * Tempo de abertura (tarefa 0.5.4): do início do processo até o primeiro quadro da cena na
+     * tela. Vai para o log uma vez por processo (etiqueta "AndroVR-Abertura"), lido pelo
+     * scripts/medir-abertura.sh.
+     */
+    private fun registrarAbertura() {
+        if (aberturaRegistrada) return
+        val primeiro = renderizador.info().primeiroQuadroMs ?: return
+        aberturaRegistrada = true
+        val ms = primeiro - Process.getStartUptimeMillis()
+        Log.i("AndroVR-Abertura", "abertura até a cena: $ms ms")
+    }
+
     companion object {
+        private var aberturaRegistrada = false
+
         /** Como ler os requisitos do aparelho; os testes trocam por um aparelho fictício. */
         @Volatile
         var lerRequisitos: (Activity) -> RequisitosMinimos = { RequisitosMinimos.doAparelho(it) }
