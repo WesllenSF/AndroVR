@@ -53,6 +53,8 @@ data class InfoRenderizador(
      * a parte do atraso que o app controla (o resto até a tela é do compositor). null: sem medida.
      */
     val capturaRecenteMs: Double?,
+    /** A correção da curvatura da lente está sendo aplicada (tarefa 1.2.2). */
+    val correcaoLenteAtiva: Boolean,
 )
 
 /** Resultado de uma medição longa dos quadros (tarefa 0.5.1). Tempos em milissegundos. */
@@ -142,6 +144,12 @@ class Renderizador : SurfaceHolder.Callback {
     /** Escolhe como desenhar os dois olhos; vale a partir do próximo quadro. */
     fun definirModoEstereo(modo: ModoEstereo) = nativoDefinirModoEstereo(modo.codigo)
 
+    /**
+     * Liga/desliga a correção da curvatura da lente (tarefa 1.2.2); [pixelsPorMm] é a densidade
+     * física da tela. Vale a partir do próximo quadro.
+     */
+    fun definirCorrecaoLente(ligada: Boolean, pixelsPorMm: Float) = nativoDefinirCorrecaoLente(ligada, pixelsPorMm)
+
     /** Imagem dos dois olhos do próximo quadro; null se não chegar em [limiteMs]. */
     fun capturarOlhos(limiteMs: Int = 2000): ImagemOlhos? {
         val r = nativoCapturarOlhos(limiteMs) ?: return null
@@ -167,6 +175,7 @@ class Renderizador : SurfaceHolder.Callback {
             previsaoMs = n[17],
             primeiroQuadroMs = n[18].toLong().takeIf { it > 0 },
             capturaRecenteMs = n[19].takeIf { it >= 0 },
+            correcaoLenteAtiva = n[20] != 0.0,
         )
     }
 
@@ -180,6 +189,7 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoInfoNumeros(): DoubleArray
         @JvmStatic external fun nativoCapturarOlhos(limiteMs: Int): Array<Any>?
         @JvmStatic external fun nativoDefinirModoEstereo(modo: Int)
+        @JvmStatic external fun nativoDefinirCorrecaoLente(ligada: Boolean, pixelsPorMm: Float)
         @JvmStatic external fun nativoRecentralizar()
         @JvmStatic external fun nativoDefinirRastreamento(ligado: Boolean)
         @JvmStatic external fun nativoIniciarMedicao(hzTela: Double)

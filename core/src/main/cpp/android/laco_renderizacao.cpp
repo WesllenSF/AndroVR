@@ -118,6 +118,12 @@ void LacoRenderizacao::definirModoEstereo(ModoEstereo modo) {
     modoPedido_ = modo;
 }
 
+void LacoRenderizacao::definirCorrecaoLente(bool ligada, float pixelsPorMm) {
+    std::unique_lock trava(mutex_);
+    correcaoLentePedida_ = ligada;
+    pixelsPorMm_ = pixelsPorMm;
+}
+
 bool LacoRenderizacao::capturarOlhos(int limiteMs, Imagem* saida) {
     std::unique_lock trava(mutex_);
     capturaPedida_ = true;
@@ -161,6 +167,7 @@ void LacoRenderizacao::executar() {
             largura = egl_.largura();
             altura = egl_.altura();
             estereo_.definirModo(modoPedido_);
+            estereo_.definirCorrecaoLente(correcaoLentePedida_, pixelsPorMm_, perfil_);
             rastrear = rastreamentoLigado_;
             info_.largura = largura;
             info_.altura = altura;
@@ -240,6 +247,7 @@ void LacoRenderizacao::executar() {
         contador_.registrar(agora);
         medicao_.registrar(agora);
         info_.modoAtivo = estereo_.modoAtivo();
+        info_.correcaoLenteAtiva = estereo_.correcaoAtiva();
         info_.multiviewDisponivel = estereo_.suporte().disponivel();
         if (!ok) egl_.destruirSuperficie();  // espera uma nova superfície
     }

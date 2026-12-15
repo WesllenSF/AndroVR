@@ -287,6 +287,7 @@ class MainActivity : Activity() {
         val config = Configuracoes(this)
         painelLigado = config.painelDiagnostico
         interpretador.mapeamento = config.mapeamentoControle
+        renderizador.definirCorrecaoLente(config.correcaoLente, TelaVr.pixelsPorMm(this))
         getSystemService(InputManager::class.java).registerInputDeviceListener(ouvinteControles, atualizador)
         renderizador.retomar()
         atualizador.post(atualizarTexto)

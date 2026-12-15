@@ -66,6 +66,12 @@ object TelaVr {
     fun hzAtual(atividade: Activity): Float = tela(atividade).refreshRate
 
     /** Tamanho físico da tela inteira (com a área das barras e do recorte), em paisagem. */
+    /** Densidade física da tela, em pixels por mm (média dos dois eixos). */
+    fun pixelsPorMm(atividade: Activity): Float {
+        val m = atividade.resources.displayMetrics
+        return (m.xdpi + m.ydpi) / 2 / 25.4f
+    }
+
     fun tamanhoReal(atividade: Activity): TamanhoTela {
         val tamanho = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val limites = atividade.windowManager.maximumWindowMetrics.bounds

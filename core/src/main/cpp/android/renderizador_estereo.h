@@ -4,6 +4,7 @@
 
 #include "nucleo/camera_estereo.h"
 #include "nucleo/imagem.h"
+#include "nucleo/malha_distorcao.h"
 #include "nucleo/matematica.h"
 #include "nucleo/modo_estereo.h"
 
@@ -20,6 +21,14 @@ class RenderizadorEstereo {
 public:
     /** Modo pedido; vale a partir do próximo preparar(). */
     void definirModo(ModoEstereo preferencia) { preferencia_ = preferencia; }
+
+    /**
+     * Correção da curvatura da lente (1.2.2): ligada, a cópia para a tela passa pela malha de
+     * distorção do [perfil]; [pixelsPorMm] dá o tamanho físico da tela. Vale no próximo
+     * preparar().
+     */
+    void definirCorrecaoLente(bool ligada, float pixelsPorMm, const PerfilCalibracao& perfil);
+    bool correcaoAtiva() const { return correcaoAtiva_; }
 
     /** Cria (ou recria) shaders, malhas e imagens dos olhos, conforme o tamanho e o modo. */
     bool preparar(int larguraTela, int alturaTela);
@@ -45,6 +54,10 @@ private:
     void calcularMvps(const Mat4& cabecaDoMundo, Mat4 mvps[2]) const;
     void desenharCena();
     void copiarParaTela();
+    bool criarProgramasCorrecao();
+    void criarMalhasCorrecao();
+    void apagarMalhasCorrecao();
+    void desenharCorrecao();
 
     ConfigEstereo config_;
     ModoEstereo preferencia_ = ModoEstereo::Automatico;
@@ -61,6 +74,16 @@ private:
     ModoEstereo modoDasImagens_ = ModoEstereo::Automatico;  // modo com que fbo_ foi criado
     int larguraOlho_ = 0, alturaOlho_ = 0;
     int larguraTela_ = 0, alturaTela_ = 0;
+
+    // Correção da lente.
+    bool correcaoPedida_ = false, correcaoAtiva_ = false;
+    float pixelsPorMm_ = 0;
+    PerfilCalibracao perfil_;
+    bool malhasCorrecaoValidas_ = false;
+    GLuint programaCorrecao2d_ = 0, programaCorrecaoCamadas_ = 0;
+    GLint uEscalaU2d_ = -1, uDeslocU2d_ = -1, uCamada_ = -1;
+    GLuint vaoCorrecao_[2] = {0, 0}, vboCorrecao_[2] = {0, 0}, iboCorrecao_[2] = {0, 0};
+    GLsizei indicesCorrecao_[2] = {0, 0};
 };
 
 }  // namespace androvr

@@ -52,6 +52,13 @@ class ConfiguracoesActivity : Activity() {
             isChecked = config.painelDiagnostico
             setOnCheckedChangeListener { _, ligado -> config.painelDiagnostico = ligado }
         }
+        val chaveLente = Switch(this).apply {
+            id = R.id.chave_correcao_lente
+            text = "Correção da curvatura da lente"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            isChecked = config.correcaoLente
+            setOnCheckedChangeListener { _, ligada -> config.correcaoLente = ligada }
+        }
         val estilos = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             addView(RadioButton(this@ConfiguracoesActivity).apply {
@@ -102,6 +109,9 @@ class ConfiguracoesActivity : Activity() {
                 addView(chave)
                 addView(texto("Mostra no alto da tela VR: quadros por segundo, tempo de quadro, " +
                     "temperatura, bateria e memória.", suave = true))
+                addView(chaveLente.apply { setPadding(0, dp(16), 0, 0) })
+                addView(texto("Curva a imagem ao contrário da lente do óculos, para tirar o efeito " +
+                    "\"abaloado\". Usa a medida padrão até a calibração.", suave = true))
                 addView(titulo("Controle"))
                 addView(texto("Nomes dos botões:"))
                 addView(estilos)

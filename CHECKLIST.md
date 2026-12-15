@@ -92,7 +92,9 @@ Objetivo: o primeiro uso termina com a imagem alinhada nos dois olhos.
   - `nucleo/perfil_calibracao.*`: medidas em mm/graus, padrão = Cardboard V1, limites, texto
     "androvr-perfil 1" (chave=valor, tolerante a chaves novas e valores ilegíveis). Inclui a
     distância tela–lente (necessária para a malha)
-- [ ] 1.2.2 Malha de correção de distorção (k1/k2) em C++ + testes unitários
+- [x] 1.2.2 Malha de correção de distorção (k1/k2) em C++ + testes unitários
+  - `nucleo/malha_distorcao.*` (modelo do Cardboard) e cópia para a tela pela malha. Opcional
+    nas Configurações, desligada por padrão (decisão do usuário, 2026-12-14). Teste manual TM-007
 - [ ] 1.2.3 Aplicar deslocamento por olho, IPD e máscara das bordas
 - [ ] 1.2.4 Testes de imagem de referência com perfil conhecido
 

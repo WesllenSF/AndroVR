@@ -41,6 +41,8 @@ struct InfoRenderizacao {
     /** Quando o primeiro quadro da cena foi entregue à tela neste processo (CLOCK_MONOTONIC,
      *  ms; o mesmo relógio do SystemClock.uptimeMillis). 0 = ainda nenhum. */
     int64_t primeiroQuadroMs = 0;
+    /** A correção da curvatura da lente está sendo aplicada (1.2.2). */
+    bool correcaoLenteAtiva = false;
 };
 
 /** Medição longa: quadros (0.5.1) e atraso pose → tela (0.5.2). */
@@ -88,6 +90,9 @@ public:
     /** Como desenhar os dois olhos (padrão: automático). Vale a partir do próximo quadro. */
     void definirModoEstereo(ModoEstereo modo);
 
+    /** Liga/desliga a correção da lente; [pixelsPorMm]: densidade física da tela. */
+    void definirCorrecaoLente(bool ligada, float pixelsPorMm);
+
     /**
      * Pede a imagem dos dois olhos do próximo quadro (lado a lado, de cima para baixo) e espera
      * até [limiteMs]. Usado nos testes e, no futuro, na captura de tela do VR.
@@ -106,6 +111,9 @@ private:
     uint64_t versaoAplicada_ = 0;  // última versão tratada pela linha de renderização
     bool pausado_ = false;
     ModoEstereo modoPedido_ = ModoEstereo::Automatico;
+    bool correcaoLentePedida_ = false;
+    float pixelsPorMm_ = 0;
+    PerfilCalibracao perfil_;  // por enquanto o padrão; o perfil salvo vem na 1.4.1
     bool sair_ = false;
     bool rastreamentoLigado_ = true;
 

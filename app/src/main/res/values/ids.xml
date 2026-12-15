@@ -4,6 +4,7 @@
     <item name="superficie_vr" type="id" />
     <item name="botao_configuracoes" type="id" />
     <item name="chave_painel_diagnostico" type="id" />
+    <item name="chave_correcao_lente" type="id" />
     <item name="estilo_playstation" type="id" />
     <item name="estilo_xbox" type="id" />
     <item name="teste_controle" type="id" />

@@ -87,3 +87,13 @@ Formato de cada item:
   à tela VR. (2) os cubos voltam para a frente; um
   toque curto em Options não recentraliza
 - Resultado da última execução: ainda não executado
+
+### TM-007: correção da curvatura da lente
+- Aparelho / óculos: Galaxy S20 FE e Redmi Note 8; óculos VRBOX
+- Passos: engrenagem → Configurações → ligar "Correção da curvatura da lente"; voltar e pôr o
+  celular no óculos; olhar as linhas do chão e as bordas dos cubos perto das bordas da visão;
+  comparar com a correção desligada
+- Esperado: ligada, as linhas retas ficam retas (sem o efeito "abaloado") ou bem mais retas que
+  desligada; nada de imagem dupla nova. Com as medidas padrão (Cardboard V1) a correção pode
+  ficar forte ou fraca demais para o VRBOX: o ajuste fino vem com a calibração (1.3.4)
+- Resultado da última execução: ainda não executado

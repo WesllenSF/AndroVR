@@ -58,6 +58,41 @@ void main() {
 }
 )";
 
+// Correção da lente: cada vértice da malha leva um ponto da imagem do olho a um ponto da tela.
+constexpr const char* kVerticesCorrecao = R"(#version 300 es
+layout(location = 0) in vec2 aPosicao;
+layout(location = 1) in vec2 aUv;
+uniform float uEscalaU;
+uniform float uDeslocU;
+out vec2 vUv;
+void main() {
+    vUv = vec2(aUv.x * uEscalaU + uDeslocU, aUv.y);
+    gl_Position = vec4(aPosicao, 0.0, 1.0);
+}
+)";
+
+constexpr const char* kPixelsCorrecao2d = R"(#version 300 es
+precision mediump float;
+uniform sampler2D uImagem;
+in vec2 vUv;
+out vec4 corFinal;
+void main() {
+    corFinal = texture(uImagem, vUv);
+}
+)";
+
+constexpr const char* kPixelsCorrecaoCamadas = R"(#version 300 es
+precision mediump float;
+precision mediump sampler2DArray;
+uniform sampler2DArray uImagem;
+uniform float uCamada;
+in vec2 vUv;
+out vec4 corFinal;
+void main() {
+    corFinal = texture(uImagem, vec3(vUv, uCamada));
+}
+)";
+
 GLuint compilar(GLenum tipo, const std::string& fonte) {
     GLuint shader = glCreateShader(tipo);
     const char* texto = fonte.c_str();
@@ -145,6 +180,80 @@ bool RenderizadorEstereo::criarProgramas() {
         }
     }
     return true;
+}
+
+void RenderizadorEstereo::definirCorrecaoLente(bool ligada, float pixelsPorMm, const PerfilCalibracao& perfil) {
+    const bool valida = ligada && pixelsPorMm > 0;
+    if (valida != correcaoPedida_ || pixelsPorMm != pixelsPorMm_ || !(perfil == perfil_)) {
+        malhasCorrecaoValidas_ = false;
+    }
+    correcaoPedida_ = valida;
+    pixelsPorMm_ = pixelsPorMm;
+    perfil_ = perfil;
+}
+
+bool RenderizadorEstereo::criarProgramasCorrecao() {
+    if (programaCorrecao2d_ == 0) {
+        programaCorrecao2d_ = ligar(kVerticesCorrecao, kPixelsCorrecao2d);
+        if (programaCorrecao2d_ == 0) return false;
+        uEscalaU2d_ = glGetUniformLocation(programaCorrecao2d_, "uEscalaU");
+        uDeslocU2d_ = glGetUniformLocation(programaCorrecao2d_, "uDeslocU");
+    }
+    if (programaCorrecaoCamadas_ == 0) {
+        programaCorrecaoCamadas_ = ligar(kVerticesCorrecao, kPixelsCorrecaoCamadas);
+        if (programaCorrecaoCamadas_ == 0) return false;
+        uCamada_ = glGetUniformLocation(programaCorrecaoCamadas_, "uCamada");
+        glUseProgram(programaCorrecaoCamadas_);
+        glUniform1f(glGetUniformLocation(programaCorrecaoCamadas_, "uEscalaU"), 1.0f);
+        glUniform1f(glGetUniformLocation(programaCorrecaoCamadas_, "uDeslocU"), 0.0f);
+        glUseProgram(0);
+    }
+    return true;
+}
+
+void RenderizadorEstereo::apagarMalhasCorrecao() {
+    for (int olho = 0; olho < 2; ++olho) {
+        if (vaoCorrecao_[olho] != 0) glDeleteVertexArrays(1, &vaoCorrecao_[olho]);
+        if (vboCorrecao_[olho] != 0) glDeleteBuffers(1, &vboCorrecao_[olho]);
+        if (iboCorrecao_[olho] != 0) glDeleteBuffers(1, &iboCorrecao_[olho]);
+        vaoCorrecao_[olho] = vboCorrecao_[olho] = iboCorrecao_[olho] = 0;
+        indicesCorrecao_[olho] = 0;
+    }
+}
+
+void RenderizadorEstereo::criarMalhasCorrecao() {
+    apagarMalhasCorrecao();
+    const TelaFisica tela{larguraTela_ / pixelsPorMm_, alturaTela_ / pixelsPorMm_};
+    const float aspecto = static_cast<float>(larguraOlho_) / static_cast<float>(alturaOlho_);
+    const CampoDeVisao campo = campoPorAspecto(perfil_.campoVisaoGraus, aspecto);
+    for (int olho = 0; olho < 2; ++olho) {
+        const MalhaDistorcao m = gerarMalhaDistorcao(perfil_, tela, campo, static_cast<Olho>(olho));
+        // Intercala posição (x, y) e coordenada (u, v) por vértice.
+        std::vector<float> dados;
+        dados.reserve(m.posicoes.size() * 2);
+        for (size_t i = 0; i < m.posicoes.size(); i += 2) {
+            dados.insert(dados.end(), {m.posicoes[i], m.posicoes[i + 1], m.coordenadas[i], m.coordenadas[i + 1]});
+        }
+        glGenVertexArrays(1, &vaoCorrecao_[olho]);
+        glGenBuffers(1, &vboCorrecao_[olho]);
+        glGenBuffers(1, &iboCorrecao_[olho]);
+        glBindVertexArray(vaoCorrecao_[olho]);
+        glBindBuffer(GL_ARRAY_BUFFER, vboCorrecao_[olho]);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(dados.size() * sizeof(float)), dados.data(),
+                     GL_STATIC_DRAW);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
+                              reinterpret_cast<const void*>(2 * sizeof(float)));
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboCorrecao_[olho]);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(m.indices.size() * sizeof(uint16_t)),
+                     m.indices.data(), GL_STATIC_DRAW);
+        glBindVertexArray(0);
+        indicesCorrecao_[olho] = static_cast<GLsizei>(m.indices.size());
+    }
+    LOG_I("correção da lente: tela %.1f x %.1f mm, k1 %.3f k2 %.3f", tela.larguraMm, tela.alturaMm,
+          perfil_.k1, perfil_.k2);
 }
 
 void RenderizadorEstereo::criarMalhas() {
@@ -249,16 +358,31 @@ bool RenderizadorEstereo::preparar(int larguraTela, int alturaTela) {
         larguraTela_ = larguraTela;
         alturaTela_ = alturaTela;
         LOG_I("estéreo: modo %s, olho %d x %d", nomeModo(modoDasImagens_), larguraOlho_, alturaOlho_);
+        malhasCorrecaoValidas_ = false;
     }
     modoAtivo_ = modoDasImagens_;
+
+    correcaoAtiva_ = false;
+    if (correcaoPedida_) {
+        if (!criarProgramasCorrecao()) {
+            LOG_E("shader da correção da lente falhou; sem correção");
+            correcaoPedida_ = false;
+        } else {
+            if (!malhasCorrecaoValidas_) {
+                criarMalhasCorrecao();
+                malhasCorrecaoValidas_ = true;
+            }
+            correcaoAtiva_ = true;
+        }
+    }
     return true;
 }
 
 void RenderizadorEstereo::calcularMvps(const Mat4& cabecaDoMundo, Mat4 mvps[2]) const {
     const float aspecto = static_cast<float>(larguraOlho_) / static_cast<float>(alturaOlho_);
-    // Sem lente ainda: campo de visão vertical de 40° para cima e para baixo (como o
-    // Cardboard V1); o horizontal sai do formato do olho. A calibração (fase 1) substitui isto.
-    const Mat4 projecao = projecaoOlho(campoPorAspecto(40, aspecto), config_);
+    // Campo de visão vertical do perfil (padrão 40° para cima e para baixo, como o Cardboard
+    // V1); o horizontal sai do formato do olho. A malha da lente usa o mesmo campo.
+    const Mat4 projecao = projecaoOlho(campoPorAspecto(perfil_.campoVisaoGraus, aspecto), config_);
     mvps[0] = projecao * visaoOlho(Olho::Esquerdo, config_, cabecaDoMundo);
     mvps[1] = projecao * visaoOlho(Olho::Direito, config_, cabecaDoMundo);
 }
@@ -304,8 +428,37 @@ void RenderizadorEstereo::desenhar(const Mat4& cabecaDoMundo) {
     copiarParaTela();
 }
 
+void RenderizadorEstereo::desenharCorrecao() {
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, larguraTela_, alturaTela_);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glEnable(GL_SCISSOR_TEST);  // cada olho fica na sua metade da tela
+    glActiveTexture(GL_TEXTURE0);
+    const bool camadas = modoAtivo_ == ModoEstereo::Multiview;
+    glUseProgram(camadas ? programaCorrecaoCamadas_ : programaCorrecao2d_);
+    glBindTexture(camadas ? GL_TEXTURE_2D_ARRAY : GL_TEXTURE_2D, cor_);
+    for (int olho = 0; olho < 2; ++olho) {
+        glScissor(olho * larguraTela_ / 2, 0, larguraTela_ / 2, alturaTela_);
+        if (camadas) {
+            glUniform1f(uCamada_, static_cast<float>(olho));
+        } else {
+            glUniform1f(uEscalaU2d_, 0.5f);
+            glUniform1f(uDeslocU2d_, 0.5f * static_cast<float>(olho));
+        }
+        glBindVertexArray(vaoCorrecao_[olho]);
+        glDrawElements(GL_TRIANGLE_STRIP, indicesCorrecao_[olho], GL_UNSIGNED_SHORT, nullptr);
+    }
+    glBindVertexArray(0);
+    glDisable(GL_SCISSOR_TEST);
+}
+
 void RenderizadorEstereo::copiarParaTela() {
-    // Cópia direta; a correção da lente (fase 1) vai substituir esta etapa.
+    if (correcaoAtiva_) {
+        desenharCorrecao();
+        return;
+    }
+    // Cópia direta, sem correção da lente.
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     if (modoAtivo_ == ModoEstereo::Multiview) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, fboLeitura_);
@@ -357,6 +510,10 @@ void RenderizadorEstereo::esquecerRecursos() {
     vaoTriangulos_ = vboTriangulos_ = vaoLinhas_ = vboLinhas_ = 0;
     fbo_ = fboLeitura_ = cor_ = profundidade_ = 0;
     larguraTela_ = alturaTela_ = 0;
+    programaCorrecao2d_ = programaCorrecaoCamadas_ = 0;
+    for (int olho = 0; olho < 2; ++olho) vaoCorrecao_[olho] = vboCorrecao_[olho] = iboCorrecao_[olho] = 0;
+    malhasCorrecaoValidas_ = false;
+    correcaoAtiva_ = false;
     suporteLido_ = false;
     modoDasImagens_ = ModoEstereo::Automatico;
 }

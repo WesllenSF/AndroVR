@@ -3,7 +3,7 @@ package com.androvr
 import android.content.Context
 
 /**
- * Configurações salvas do app: painel de diagnóstico e controle (botões e estilo dos nomes).
+ * Configurações salvas do app: painel de diagnóstico, correção da lente e controle.
  * O menu completo vem na tarefa 2.5.1.
  */
 class Configuracoes(contexto: Context) {
@@ -13,6 +13,11 @@ class Configuracoes(contexto: Context) {
     var painelDiagnostico: Boolean
         get() = prefs.getBoolean(CHAVE_PAINEL, false)
         set(valor) = prefs.edit().putBoolean(CHAVE_PAINEL, valor).apply()
+
+    /** Correção da curvatura da lente (tarefa 1.2.2; padrão: desligada, decisão de 2026-12-14). */
+    var correcaoLente: Boolean
+        get() = prefs.getBoolean(CHAVE_CORRECAO_LENTE, false)
+        set(valor) = prefs.edit().putBoolean(CHAVE_CORRECAO_LENTE, valor).apply()
 
     /** Qual botão do joystick faz cada ação (tarefa 1.1.3). */
     var mapeamentoControle: MapeamentoControle
@@ -32,6 +37,7 @@ class Configuracoes(contexto: Context) {
         const val ARQUIVO = "configuracoes"
         const val CHAVE_PAINEL = "painel_diagnostico"
         const val CHAVE_MAPEAMENTO = "mapeamento_controle"
+        const val CHAVE_CORRECAO_LENTE = "correcao_lente"
         const val CHAVE_ESTILO = "estilo_controle"
     }
 }

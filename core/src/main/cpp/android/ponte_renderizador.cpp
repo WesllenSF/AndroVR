@@ -44,11 +44,11 @@ Java_com_androvr_core_Renderizador_nativoInfoTexto(JNIEnv* env, jclass) {
 
 // [glMaior, glMenor, qps, piorQuadroMs, quadros, largura, altura, modoAtivo, multiviewDisponivel,
 //  rastreamentoAtivo, orientação x, y, z, w, recentralizações, atrasoMedido, atrasoRecenteMs,
-//  previsaoMs, primeiroQuadroMs, capturaRecenteMs]
+//  previsaoMs, primeiroQuadroMs, capturaRecenteMs, correcaoLenteAtiva]
 extern "C" JNIEXPORT jdoubleArray JNICALL
 Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
     const auto i = LacoRenderizacao::instancia().info();
-    constexpr jsize kTotal = 20;
+    constexpr jsize kTotal = 21;
     const jdouble valores[kTotal] = {
         static_cast<jdouble>(i.glMaior), static_cast<jdouble>(i.glMenor), i.qps, i.piorQuadroMs,
         static_cast<jdouble>(i.quadros), static_cast<jdouble>(i.largura),
@@ -56,7 +56,8 @@ Java_com_androvr_core_Renderizador_nativoInfoNumeros(JNIEnv* env, jclass) {
         i.multiviewDisponivel ? 1.0 : 0.0, i.rastreamentoAtivo ? 1.0 : 0.0, i.orientacao.x,
         i.orientacao.y, i.orientacao.z, i.orientacao.w, static_cast<jdouble>(i.recentralizacoes),
         i.atrasoMedido ? 1.0 : 0.0, i.atrasoRecenteMs, i.previsaoMs,
-        static_cast<jdouble>(i.primeiroQuadroMs), i.capturaRecenteMs};
+        static_cast<jdouble>(i.primeiroQuadroMs), i.capturaRecenteMs,
+        i.correcaoLenteAtiva ? 1.0 : 0.0};
     jdoubleArray resultado = env->NewDoubleArray(kTotal);
     env->SetDoubleArrayRegion(resultado, 0, kTotal, valores);
     return resultado;
@@ -99,6 +100,12 @@ Java_com_androvr_core_Renderizador_nativoTerminarMedicao(JNIEnv* env, jclass) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_androvr_core_Renderizador_nativoDefinirModoEstereo(JNIEnv*, jclass, jint modo) {
     LacoRenderizacao::instancia().definirModoEstereo(static_cast<androvr::ModoEstereo>(modo));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoDefinirCorrecaoLente(JNIEnv*, jclass, jboolean ligada,
+                                                             jfloat pixelsPorMm) {
+    LacoRenderizacao::instancia().definirCorrecaoLente(ligada == JNI_TRUE, pixelsPorMm);
 }
 
 // Imagem dos dois olhos do próximo quadro: [byte[] RGBA de cima para baixo, int[]{largura, altura}],
