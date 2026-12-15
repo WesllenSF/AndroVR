@@ -88,7 +88,10 @@ Objetivo: o primeiro uso termina com a imagem alinhada nos dois olhos.
     Options 1 s recentraliza. Na tela de Configurações, com teste ao vivo. Teste manual TM-006
 
 ### 1.2 Distorção e perfil
-- [ ] 1.2.1 Modelo de dados do perfil: deslocamento H/V por olho, IPD, distância entre lentes, k1/k2, campo de visão, máscara das bordas, deslocamento da câmera
+- [x] 1.2.1 Modelo de dados do perfil: deslocamento H/V por olho, IPD, distância entre lentes, k1/k2, campo de visão, máscara das bordas, deslocamento da câmera
+  - `nucleo/perfil_calibracao.*`: medidas em mm/graus, padrão = Cardboard V1, limites, texto
+    "androvr-perfil 1" (chave=valor, tolerante a chaves novas e valores ilegíveis). Inclui a
+    distância tela–lente (necessária para a malha)
 - [ ] 1.2.2 Malha de correção de distorção (k1/k2) em C++ + testes unitários
 - [ ] 1.2.3 Aplicar deslocamento por olho, IPD e máscara das bordas
 - [ ] 1.2.4 Testes de imagem de referência com perfil conhecido
