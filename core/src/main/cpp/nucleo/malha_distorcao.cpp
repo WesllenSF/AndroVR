@@ -37,7 +37,8 @@ void centroDaLente(const PerfilCalibracao& perfil, const TelaFisica& tela, Olho 
 }
 
 MalhaDistorcao gerarMalhaDistorcao(const PerfilCalibracao& perfil, const TelaFisica& tela,
-                                   const CampoDeVisao& campo, Olho olho, int resolucao) {
+                                   const CampoDeVisao& campo, Olho olho, int resolucao,
+                                   bool curvatura) {
     resolucao = std::max(resolucao, 2);
     MalhaDistorcao m;
     float centroX = 0, centroY = 0;
@@ -49,6 +50,10 @@ MalhaDistorcao gerarMalhaDistorcao(const PerfilCalibracao& perfil, const TelaFis
     // De mm na tela para as coordenadas -1 a 1 do OpenGL.
     const float escalaX = 2.0f / tela.larguraMm;
     const float escalaY = 2.0f / tela.alturaMm;
+    const AjusteOlho& ajuste = olho == Olho::Esquerdo ? perfil.olhoEsquerdo : perfil.olhoDireito;
+    const float deslocX = ajuste.horizontalMm * escalaX;
+    const float deslocY = ajuste.verticalMm * escalaY;
+    const float metadeX = olho == Olho::Esquerdo ? -1.0f : 0.0f;  // borda esquerda da metade
 
     m.posicoes.reserve(static_cast<size_t>(resolucao) * resolucao * 2);
     m.coordenadas.reserve(m.posicoes.capacity());
@@ -56,6 +61,13 @@ MalhaDistorcao gerarMalhaDistorcao(const PerfilCalibracao& perfil, const TelaFis
         for (int coluna = 0; coluna < resolucao; ++coluna) {
             const float u = static_cast<float>(coluna) / (resolucao - 1);
             const float v = static_cast<float>(linha) / (resolucao - 1);
+            m.coordenadas.push_back(u);
+            m.coordenadas.push_back(v);
+            if (!curvatura) {
+                m.posicoes.push_back(metadeX + u + deslocX);
+                m.posicoes.push_back(v * 2 - 1 + deslocY);
+                continue;
+            }
             // Direção vista (tangente) que este ponto da imagem do olho representa.
             const float tx = -esquerda + u * (esquerda + direita);
             const float ty = -baixo + v * (baixo + cima);
@@ -65,10 +77,8 @@ MalhaDistorcao gerarMalhaDistorcao(const PerfilCalibracao& perfil, const TelaFis
             const float fator = raioVisto > 0 ? raioTela / raioVisto : 1.0f;
             const float xMm = tx * fator * perfil.distanciaTelaLenteMm;
             const float yMm = ty * fator * perfil.distanciaTelaLenteMm;
-            m.posicoes.push_back(centroX + xMm * escalaX);
-            m.posicoes.push_back(centroY + yMm * escalaY);
-            m.coordenadas.push_back(u);
-            m.coordenadas.push_back(v);
+            m.posicoes.push_back(centroX + xMm * escalaX + deslocX);
+            m.posicoes.push_back(centroY + yMm * escalaY + deslocY);
         }
     }
     // Uma tira por linha da grade, ligadas por triângulos vazios (índice repetido).

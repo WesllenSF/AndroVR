@@ -6,6 +6,7 @@
 #include <android/log.h>
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -59,39 +60,61 @@ void main() {
 )";
 
 // Correção da lente: cada vértice da malha leva um ponto da imagem do olho a um ponto da tela.
+// vUvOlho: posição na imagem do próprio olho (0 a 1), para a máscara das bordas.
 constexpr const char* kVerticesCorrecao = R"(#version 300 es
 layout(location = 0) in vec2 aPosicao;
 layout(location = 1) in vec2 aUv;
 uniform float uEscalaU;
 uniform float uDeslocU;
 out vec2 vUv;
+out vec2 vUvOlho;
 void main() {
     vUv = vec2(aUv.x * uEscalaU + uDeslocU, aUv.y);
+    vUvOlho = aUv;
     gl_Position = vec4(aPosicao, 0.0, 1.0);
 }
 )";
 
-constexpr const char* kPixelsCorrecao2d = R"(#version 300 es
-precision mediump float;
+// Máscara das bordas (1.2.3): a mesma conta de visibilidadeMascara() no núcleo. uTanImagem é a
+// tangente da borda da imagem (horizontal, vertical); uTanCampo, a do campo de visão.
+// Em highp: com a suavidade perto de zero, o mediump arredonda os dois limites para o mesmo valor.
+constexpr const char* kFuncaoMascara = R"(
+uniform highp float uMascaraLigada;
+uniform highp vec2 uTanImagem;
+uniform highp float uTanCampo;
+uniform highp float uMascaraRaio;
+uniform highp float uMascaraSuavidade;
+in highp vec2 vUvOlho;
+float visibilidade() {
+    if (uMascaraLigada < 0.5) return 1.0;
+    highp float r = length((vUvOlho * 2.0 - 1.0) * uTanImagem) / uTanCampo;
+    return 1.0 - smoothstep(uMascaraRaio - uMascaraSuavidade, uMascaraRaio, r);
+}
+)";
+
+constexpr const char* kPixelsCorrecao2d = R"(
 uniform sampler2D uImagem;
 in vec2 vUv;
 out vec4 corFinal;
 void main() {
-    corFinal = texture(uImagem, vUv);
+    corFinal = vec4(texture(uImagem, vUv).rgb * visibilidade(), 1.0);
 }
 )";
 
-constexpr const char* kPixelsCorrecaoCamadas = R"(#version 300 es
-precision mediump float;
+constexpr const char* kPixelsCorrecaoCamadas = R"(
 precision mediump sampler2DArray;
 uniform sampler2DArray uImagem;
 uniform float uCamada;
 in vec2 vUv;
 out vec4 corFinal;
 void main() {
-    corFinal = texture(uImagem, vec3(vUv, uCamada));
+    corFinal = vec4(texture(uImagem, vec3(vUv, uCamada)).rgb * visibilidade(), 1.0);
 }
 )";
+
+std::string pixelsCorrecao(const char* corpo) {
+    return std::string("#version 300 es\nprecision mediump float;\n") + kFuncaoMascara + corpo;
+}
 
 GLuint compilar(GLenum tipo, const std::string& fonte) {
     GLuint shader = glCreateShader(tipo);
@@ -183,24 +206,28 @@ bool RenderizadorEstereo::criarProgramas() {
 }
 
 void RenderizadorEstereo::definirCorrecaoLente(bool ligada, float pixelsPorMm, const PerfilCalibracao& perfil) {
-    const bool valida = ligada && pixelsPorMm > 0;
-    if (valida != correcaoPedida_ || pixelsPorMm != pixelsPorMm_ || !(perfil == perfil_)) {
+    // Sem a densidade da tela não há como converter mm: fica na cópia direta.
+    const bool curvatura = ligada && pixelsPorMm > 0;
+    const bool composicao = pixelsPorMm > 0 && (curvatura || perfilMexeNaTela(perfil));
+    if (curvatura != correcaoPedida_ || composicao != composicaoPedida_ || pixelsPorMm != pixelsPorMm_ ||
+        !(perfil == perfil_)) {
         malhasCorrecaoValidas_ = false;
     }
-    correcaoPedida_ = valida;
+    correcaoPedida_ = curvatura;
+    composicaoPedida_ = composicao;
     pixelsPorMm_ = pixelsPorMm;
     perfil_ = perfil;
 }
 
 bool RenderizadorEstereo::criarProgramasCorrecao() {
     if (programaCorrecao2d_ == 0) {
-        programaCorrecao2d_ = ligar(kVerticesCorrecao, kPixelsCorrecao2d);
+        programaCorrecao2d_ = ligar(kVerticesCorrecao, pixelsCorrecao(kPixelsCorrecao2d));
         if (programaCorrecao2d_ == 0) return false;
         uEscalaU2d_ = glGetUniformLocation(programaCorrecao2d_, "uEscalaU");
         uDeslocU2d_ = glGetUniformLocation(programaCorrecao2d_, "uDeslocU");
     }
     if (programaCorrecaoCamadas_ == 0) {
-        programaCorrecaoCamadas_ = ligar(kVerticesCorrecao, kPixelsCorrecaoCamadas);
+        programaCorrecaoCamadas_ = ligar(kVerticesCorrecao, pixelsCorrecao(kPixelsCorrecaoCamadas));
         if (programaCorrecaoCamadas_ == 0) return false;
         uCamada_ = glGetUniformLocation(programaCorrecaoCamadas_, "uCamada");
         glUseProgram(programaCorrecaoCamadas_);
@@ -221,13 +248,30 @@ void RenderizadorEstereo::apagarMalhasCorrecao() {
     }
 }
 
+void RenderizadorEstereo::enviarMascara(GLuint programa) {
+    const float aspecto = static_cast<float>(larguraOlho_) / static_cast<float>(alturaOlho_);
+    const CampoDeVisao campo = campoPorAspecto(perfil_.campoVisaoGraus, aspecto);
+    constexpr float kRad = 3.14159265358979f / 180.0f;
+    glUseProgram(programa);
+    glUniform1f(glGetUniformLocation(programa, "uMascaraLigada"), perfil_.mascaraLigada ? 1.0f : 0.0f);
+    glUniform2f(glGetUniformLocation(programa, "uTanImagem"), std::tan(campo.direita * kRad),
+                std::tan(campo.cima * kRad));
+    glUniform1f(glGetUniformLocation(programa, "uTanCampo"), std::tan(perfil_.campoVisaoGraus * kRad));
+    glUniform1f(glGetUniformLocation(programa, "uMascaraRaio"), perfil_.mascaraRaio);
+    glUniform1f(glGetUniformLocation(programa, "uMascaraSuavidade"), std::max(perfil_.mascaraSuavidade, 1e-4f));
+    glUseProgram(0);
+}
+
 void RenderizadorEstereo::criarMalhasCorrecao() {
     apagarMalhasCorrecao();
     const TelaFisica tela{larguraTela_ / pixelsPorMm_, alturaTela_ / pixelsPorMm_};
     const float aspecto = static_cast<float>(larguraOlho_) / static_cast<float>(alturaOlho_);
     const CampoDeVisao campo = campoPorAspecto(perfil_.campoVisaoGraus, aspecto);
+    enviarMascara(programaCorrecao2d_);
+    enviarMascara(programaCorrecaoCamadas_);
     for (int olho = 0; olho < 2; ++olho) {
-        const MalhaDistorcao m = gerarMalhaDistorcao(perfil_, tela, campo, static_cast<Olho>(olho));
+        const MalhaDistorcao m =
+            gerarMalhaDistorcao(perfil_, tela, campo, static_cast<Olho>(olho), 40, correcaoPedida_);
         // Intercala posição (x, y) e coordenada (u, v) por vértice.
         std::vector<float> dados;
         dados.reserve(m.posicoes.size() * 2);
@@ -252,8 +296,9 @@ void RenderizadorEstereo::criarMalhasCorrecao() {
         glBindVertexArray(0);
         indicesCorrecao_[olho] = static_cast<GLsizei>(m.indices.size());
     }
-    LOG_I("correção da lente: tela %.1f x %.1f mm, k1 %.3f k2 %.3f", tela.larguraMm, tela.alturaMm,
-          perfil_.k1, perfil_.k2);
+    LOG_I("cópia para a tela pelo perfil: curvatura %s, máscara %s, tela %.1f x %.1f mm, k1 %.3f k2 %.3f",
+          correcaoPedida_ ? "ligada" : "desligada", perfil_.mascaraLigada ? "ligada" : "desligada",
+          tela.larguraMm, tela.alturaMm, perfil_.k1, perfil_.k2);
 }
 
 void RenderizadorEstereo::criarMalhas() {
@@ -362,17 +407,18 @@ bool RenderizadorEstereo::preparar(int larguraTela, int alturaTela) {
     }
     modoAtivo_ = modoDasImagens_;
 
-    correcaoAtiva_ = false;
-    if (correcaoPedida_) {
+    correcaoAtiva_ = composicaoAtiva_ = false;
+    if (composicaoPedida_) {
         if (!criarProgramasCorrecao()) {
             LOG_E("shader da correção da lente falhou; sem correção");
-            correcaoPedida_ = false;
+            correcaoPedida_ = composicaoPedida_ = false;
         } else {
             if (!malhasCorrecaoValidas_) {
                 criarMalhasCorrecao();
                 malhasCorrecaoValidas_ = true;
             }
-            correcaoAtiva_ = true;
+            composicaoAtiva_ = true;
+            correcaoAtiva_ = correcaoPedida_;
         }
     }
     return true;
@@ -382,9 +428,11 @@ void RenderizadorEstereo::calcularMvps(const Mat4& cabecaDoMundo, Mat4 mvps[2]) 
     const float aspecto = static_cast<float>(larguraOlho_) / static_cast<float>(alturaOlho_);
     // Campo de visão vertical do perfil (padrão 40° para cima e para baixo, como o Cardboard
     // V1); o horizontal sai do formato do olho. A malha da lente usa o mesmo campo.
-    const Mat4 projecao = projecaoOlho(campoPorAspecto(perfil_.campoVisaoGraus, aspecto), config_);
-    mvps[0] = projecao * visaoOlho(Olho::Esquerdo, config_, cabecaDoMundo);
-    mvps[1] = projecao * visaoOlho(Olho::Direito, config_, cabecaDoMundo);
+    ConfigEstereo config = config_;
+    config.ipdMetros = perfil_.ipdMm / 1000.0f;  // IPD do perfil (1.2.3)
+    const Mat4 projecao = projecaoOlho(campoPorAspecto(perfil_.campoVisaoGraus, aspecto), config);
+    mvps[0] = projecao * visaoOlho(Olho::Esquerdo, config, cabecaDoMundo);
+    mvps[1] = projecao * visaoOlho(Olho::Direito, config, cabecaDoMundo);
 }
 
 void RenderizadorEstereo::desenharCena() {
@@ -454,7 +502,7 @@ void RenderizadorEstereo::desenharCorrecao() {
 }
 
 void RenderizadorEstereo::copiarParaTela() {
-    if (correcaoAtiva_) {
+    if (composicaoAtiva_) {
         desenharCorrecao();
         return;
     }
@@ -505,6 +553,22 @@ bool RenderizadorEstereo::capturar(Imagem* saida) {
     return true;
 }
 
+bool RenderizadorEstereo::capturarTela(Imagem* saida) {
+    if (larguraTela_ <= 0 || alturaTela_ <= 0) return false;
+    const int largura = larguraTela_, altura = alturaTela_;
+    std::vector<uint8_t> pixels(static_cast<size_t>(largura) * altura * 4);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, largura, altura, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    std::vector<uint8_t> invertida(pixels.size());
+    const size_t linha = static_cast<size_t>(largura) * 4;
+    for (int y = 0; y < altura; ++y) {
+        std::copy_n(pixels.data() + (altura - 1 - y) * linha, linha, invertida.data() + y * linha);
+    }
+    *saida = Imagem::deRgba(largura, altura, invertida.data());
+    return true;
+}
+
 void RenderizadorEstereo::esquecerRecursos() {
     programaSequencial_ = programaMultiview_ = 0;
     vaoTriangulos_ = vboTriangulos_ = vaoLinhas_ = vboLinhas_ = 0;
@@ -513,7 +577,7 @@ void RenderizadorEstereo::esquecerRecursos() {
     programaCorrecao2d_ = programaCorrecaoCamadas_ = 0;
     for (int olho = 0; olho < 2; ++olho) vaoCorrecao_[olho] = vboCorrecao_[olho] = iboCorrecao_[olho] = 0;
     malhasCorrecaoValidas_ = false;
-    correcaoAtiva_ = false;
+    correcaoAtiva_ = composicaoAtiva_ = false;
     suporteLido_ = false;
     modoDasImagens_ = ModoEstereo::Automatico;
 }

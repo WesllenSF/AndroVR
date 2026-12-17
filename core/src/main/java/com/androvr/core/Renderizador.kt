@@ -150,9 +150,20 @@ class Renderizador : SurfaceHolder.Callback {
      */
     fun definirCorrecaoLente(ligada: Boolean, pixelsPorMm: Float) = nativoDefinirCorrecaoLente(ligada, pixelsPorMm)
 
+    /**
+     * Perfil de calibração (tarefa 1.2.3), no texto "androvr-perfil 1" do núcleo; vale a partir
+     * do próximo quadro. false se o texto não for de um perfil (aí nada muda).
+     */
+    fun definirPerfil(texto: String): Boolean = nativoDefinirPerfil(texto)
+
     /** Imagem dos dois olhos do próximo quadro; null se não chegar em [limiteMs]. */
-    fun capturarOlhos(limiteMs: Int = 2000): ImagemOlhos? {
-        val r = nativoCapturarOlhos(limiteMs) ?: return null
+    fun capturarOlhos(limiteMs: Int = 2000): ImagemOlhos? = capturar(limiteMs, false)
+
+    /** A tela inteira do próximo quadro, como aparece (com lente, deslocamento e máscara). */
+    fun capturarTela(limiteMs: Int = 2000): ImagemOlhos? = capturar(limiteMs, true)
+
+    private fun capturar(limiteMs: Int, tela: Boolean): ImagemOlhos? {
+        val r = nativoCapturarOlhos(limiteMs, tela) ?: return null
         val tamanho = r[1] as IntArray
         return ImagemOlhos(tamanho[0], tamanho[1], r[0] as ByteArray)
     }
@@ -187,9 +198,10 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoEncerrar()
         @JvmStatic external fun nativoInfoTexto(): Array<String>
         @JvmStatic external fun nativoInfoNumeros(): DoubleArray
-        @JvmStatic external fun nativoCapturarOlhos(limiteMs: Int): Array<Any>?
+        @JvmStatic external fun nativoCapturarOlhos(limiteMs: Int, tela: Boolean): Array<Any>?
         @JvmStatic external fun nativoDefinirModoEstereo(modo: Int)
         @JvmStatic external fun nativoDefinirCorrecaoLente(ligada: Boolean, pixelsPorMm: Float)
+        @JvmStatic external fun nativoDefinirPerfil(texto: String): Boolean
         @JvmStatic external fun nativoRecentralizar()
         @JvmStatic external fun nativoDefinirRastreamento(ligado: Boolean)
         @JvmStatic external fun nativoIniciarMedicao(hzTela: Double)

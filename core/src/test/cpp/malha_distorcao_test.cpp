@@ -114,3 +114,32 @@ TEST(MalhaDistorcao, OlhosEspelhados) {
             EXPECT_NEAR(vertice(e, n, l, c).second, vertice(d, n, l, n - 1 - c).second, 1e-5f);
         }
 }
+
+TEST(MalhaDistorcao, DeslocamentoDoOlhoMoveAImagemToda) {
+    const int n = 4;
+    PerfilCalibracao p;
+    PerfilCalibracao movido = p;
+    movido.olhoEsquerdo = {3.0f, -1.5f};  // mm
+    for (bool curvatura : {true, false}) {
+        const auto a = gerarMalhaDistorcao(p, kTela, CampoDeVisao{}, Olho::Esquerdo, n, curvatura);
+        const auto b = gerarMalhaDistorcao(movido, kTela, CampoDeVisao{}, Olho::Esquerdo, n, curvatura);
+        const auto d = gerarMalhaDistorcao(movido, kTela, CampoDeVisao{}, Olho::Direito, n, curvatura);
+        const auto dSem = gerarMalhaDistorcao(p, kTela, CampoDeVisao{}, Olho::Direito, n, curvatura);
+        for (size_t i = 0; i < a.posicoes.size(); i += 2) {
+            EXPECT_NEAR(a.posicoes[i] + 3.0f * 2 / kTela.larguraMm, b.posicoes[i], 1e-5f);
+            EXPECT_NEAR(a.posicoes[i + 1] - 1.5f * 2 / kTela.alturaMm, b.posicoes[i + 1], 1e-5f);
+            EXPECT_FLOAT_EQ(dSem.posicoes[i], d.posicoes[i]);  // o outro olho não mexe
+        }
+    }
+}
+
+TEST(MalhaDistorcao, SemCurvaturaOcupaAMetadeDaTela) {
+    const int n = 2;
+    const PerfilCalibracao p;
+    const auto e = gerarMalhaDistorcao(p, kTela, CampoDeVisao{}, Olho::Esquerdo, n, false);
+    const auto d = gerarMalhaDistorcao(p, kTela, CampoDeVisao{}, Olho::Direito, n, false);
+    EXPECT_EQ(std::make_pair(-1.0f, -1.0f), vertice(e, n, 0, 0));
+    EXPECT_EQ(std::make_pair(0.0f, 1.0f), vertice(e, n, 1, 1));
+    EXPECT_EQ(std::make_pair(0.0f, -1.0f), vertice(d, n, 0, 0));
+    EXPECT_EQ(std::make_pair(1.0f, 1.0f), vertice(d, n, 1, 1));
+}

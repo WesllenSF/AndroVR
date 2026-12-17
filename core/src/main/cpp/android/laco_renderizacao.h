@@ -97,7 +97,10 @@ public:
      * Pede a imagem dos dois olhos do próximo quadro (lado a lado, de cima para baixo) e espera
      * até [limiteMs]. Usado nos testes e, no futuro, na captura de tela do VR.
      */
-    bool capturarOlhos(int limiteMs, Imagem* saida);
+    bool capturarOlhos(int limiteMs, Imagem* saida, bool tela = false);
+
+    /** Perfil de calibração em uso (1.2.3); vale a partir do próximo quadro. */
+    void definirPerfil(const PerfilCalibracao& perfil);
 
 private:
     void executar();
@@ -113,7 +116,7 @@ private:
     ModoEstereo modoPedido_ = ModoEstereo::Automatico;
     bool correcaoLentePedida_ = false;
     float pixelsPorMm_ = 0;
-    PerfilCalibracao perfil_;  // por enquanto o padrão; o perfil salvo vem na 1.4.1
+    PerfilCalibracao perfil_;  // padrão até alguém definir (perfil salvo: 1.4.1)
     bool sair_ = false;
     bool rastreamentoLigado_ = true;
 
@@ -148,6 +151,7 @@ private:
     ContextoEgl egl_;              // só usado pela linha de renderização
     RenderizadorEstereo estereo_;  // só usado pela linha de renderização
     bool capturaPedida_ = false;   // protegido pelo mutex_
+    bool capturaDaTela_ = false;   // protegido pelo mutex_
     bool capturaPronta_ = false;   // protegido pelo mutex_
     Imagem captura_{1, 1};         // protegido pelo mutex_
     ContadorQuadros contador_;     // protegido pelo mutex_

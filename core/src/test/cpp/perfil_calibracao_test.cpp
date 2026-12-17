@@ -20,6 +20,7 @@ PerfilCalibracao perfilAjustado() {
     p.k1 = 0.22f;
     p.k2 = 0.09f;
     p.campoVisaoGraus = 45.0f;
+    p.mascaraLigada = true;
     p.mascaraRaio = 0.9f;
     p.mascaraSuavidade = 0.1f;
     p.cameraHorizontalMm = 30.0f;
@@ -37,6 +38,9 @@ TEST(PerfilCalibracao, PadraoEhOCardboardV1) {
     EXPECT_FLOAT_EQ(p.distanciaTelaLenteMm, 42.0f);
     EXPECT_FLOAT_EQ(p.olhoEsquerdo.horizontalMm, 0.0f);
     EXPECT_FLOAT_EQ(p.olhoDireito.verticalMm, 0.0f);
+    EXPECT_FLOAT_EQ(p.ipdMm, 64.0f);  // o valor que o app usava antes do perfil
+    EXPECT_FALSE(p.mascaraLigada);
+    EXPECT_FALSE(androvr::perfilMexeNaTela(p));
     EXPECT_EQ(p, p.limitado());  // o padrão está dentro dos limites
 }
 
@@ -78,7 +82,7 @@ TEST(PerfilCalibracao, ChavesDesconhecidasEValoresIlegiveisSaoIgnorados) {
         "distancia_lentes_mm=64\r\n",
         &ok);
     EXPECT_TRUE(ok);
-    EXPECT_FLOAT_EQ(p.ipdMm, 63.0f);
+    EXPECT_FLOAT_EQ(p.ipdMm, 64.0f);
     EXPECT_FLOAT_EQ(p.k1, 0.441f);
     EXPECT_FLOAT_EQ(p.k2, 0.156f);
     EXPECT_FLOAT_EQ(p.campoVisaoGraus, 45.0f);
@@ -118,7 +122,7 @@ TEST(PerfilCalibracao, ValorNaoNumericoVoltaAoPadrao) {
     p.ipdMm = std::numeric_limits<float>::infinity();
     const PerfilCalibracao l = p.limitado();
     EXPECT_FLOAT_EQ(l.k1, 0.441f);
-    EXPECT_FLOAT_EQ(l.ipdMm, 63.0f);
+    EXPECT_FLOAT_EQ(l.ipdMm, 64.0f);
 }
 
 TEST(PerfilCalibracao, NomeSoComCaracteresAceitos) {
@@ -136,5 +140,41 @@ TEST(PerfilCalibracao, NomeSoComCaracteresAceitos) {
     EXPECT_EQ(PerfilCalibracao{}.nome, p.limitado().nome);
     // Um nome com quebra de linha não consegue injetar outra chave no texto.
     p.nome = "x\nipd_mm=70";
-    EXPECT_FLOAT_EQ(63.0f, PerfilCalibracao::deTexto(p.paraTexto()).ipdMm);
+    EXPECT_FLOAT_EQ(64.0f, PerfilCalibracao::deTexto(p.paraTexto()).ipdMm);
+}
+
+TEST(PerfilCalibracao, MascaraLigadaNoTexto) {
+    PerfilCalibracao p;
+    EXPECT_NE(std::string::npos, p.paraTexto().find("\nmascara_ligada=0\n"));
+    p.mascaraLigada = true;
+    EXPECT_TRUE(PerfilCalibracao::deTexto(p.paraTexto()).mascaraLigada);
+    EXPECT_FALSE(PerfilCalibracao::deTexto("androvr-perfil 1\nmascara_ligada=talvez\n").mascaraLigada);
+}
+
+TEST(PerfilCalibracao, QuandoMexeNaTela) {
+    PerfilCalibracao p;
+    p.ipdMm = 70;
+    p.k1 = 0;
+    EXPECT_FALSE(androvr::perfilMexeNaTela(p));  // IPD e curvatura não dependem disto
+    p.olhoDireito.verticalMm = 0.5f;
+    EXPECT_TRUE(androvr::perfilMexeNaTela(p));
+    p = PerfilCalibracao{};
+    p.mascaraLigada = true;
+    EXPECT_TRUE(androvr::perfilMexeNaTela(p));
+}
+
+TEST(PerfilCalibracao, VisibilidadeDaMascara) {
+    PerfilCalibracao p;
+    EXPECT_FLOAT_EQ(1.0f, androvr::visibilidadeMascara(p, 5.0f));  // desligada: tudo visível
+    p.mascaraLigada = true;
+    p.mascaraRaio = 0.9f;
+    p.mascaraSuavidade = 0.1f;
+    EXPECT_FLOAT_EQ(1.0f, androvr::visibilidadeMascara(p, 0.0f));
+    EXPECT_FLOAT_EQ(1.0f, androvr::visibilidadeMascara(p, 0.8f));
+    EXPECT_NEAR(0.5f, androvr::visibilidadeMascara(p, 0.85f), 1e-5f);
+    EXPECT_FLOAT_EQ(0.0f, androvr::visibilidadeMascara(p, 0.9f));
+    EXPECT_FLOAT_EQ(0.0f, androvr::visibilidadeMascara(p, 2.0f));
+    p.mascaraSuavidade = 0;  // corte seco
+    EXPECT_FLOAT_EQ(1.0f, androvr::visibilidadeMascara(p, 0.89f));
+    EXPECT_FLOAT_EQ(0.0f, androvr::visibilidadeMascara(p, 0.91f));
 }

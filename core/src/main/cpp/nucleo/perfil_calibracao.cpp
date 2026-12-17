@@ -68,6 +68,19 @@ constexpr Campo kCampos[] = {
 
 }  // namespace
 
+bool perfilMexeNaTela(const PerfilCalibracao& p) {
+    return p.mascaraLigada || !(p.olhoEsquerdo == AjusteOlho{}) || !(p.olhoDireito == AjusteOlho{});
+}
+
+float visibilidadeMascara(const PerfilCalibracao& p, float r) {
+    if (!p.mascaraLigada) return 1.0f;
+    // Igual ao 1 - smoothstep(raio - suavidade, raio, r) do shader.
+    const float suavidade = std::max(p.mascaraSuavidade, 1e-4f);
+    const float inicio = p.mascaraRaio - suavidade;
+    const float t = std::clamp((r - inicio) / suavidade, 0.0f, 1.0f);
+    return 1.0f - t * t * (3.0f - 2.0f * t);
+}
+
 PerfilCalibracao PerfilCalibracao::limitado() const {
     using L = LimitesPerfil;
     const PerfilCalibracao p0;
@@ -112,6 +125,7 @@ std::string PerfilCalibracao::paraTexto() const {
     saida.imbue(std::locale::classic());
     saida << kCabecalho << ' ' << kVersaoFormato << '\n';
     saida << "nome=" << p.nome << '\n';
+    saida << "mascara_ligada=" << (p.mascaraLigada ? 1 : 0) << '\n';
     saida << std::setprecision(6);
     for (const auto& c : kCamposOlho) saida << c.chave << '=' << (p.*(c.olho)).*(c.membro) << '\n';
     for (const auto& c : kCampos) saida << c.chave << '=' << p.*(c.membro) << '\n';
@@ -140,6 +154,11 @@ PerfilCalibracao PerfilCalibracao::deTexto(const std::string& texto, bool* ok) {
         const std::string valor = linha.substr(igual + 1);
         if (chave == "nome") {
             p.nome = valor;
+            continue;
+        }
+        if (chave == "mascara_ligada") {
+            if (valor == "1") p.mascaraLigada = true;
+            if (valor == "0") p.mascaraLigada = false;
             continue;
         }
         float v = 0;

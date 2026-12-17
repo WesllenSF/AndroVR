@@ -102,6 +102,17 @@ Java_com_androvr_core_Renderizador_nativoDefinirModoEstereo(JNIEnv*, jclass, jin
     LacoRenderizacao::instancia().definirModoEstereo(static_cast<androvr::ModoEstereo>(modo));
 }
 
+// Perfil no texto de PerfilCalibracao::paraTexto(); false se o texto não for de um perfil.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_androvr_core_Renderizador_nativoDefinirPerfil(JNIEnv* env, jclass, jstring texto) {
+    const char* c = env->GetStringUTFChars(texto, nullptr);
+    bool ok = false;
+    const auto perfil = androvr::PerfilCalibracao::deTexto(c ? c : "", &ok);
+    if (c) env->ReleaseStringUTFChars(texto, c);
+    if (ok) LacoRenderizacao::instancia().definirPerfil(perfil);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_androvr_core_Renderizador_nativoDefinirCorrecaoLente(JNIEnv*, jclass, jboolean ligada,
                                                              jfloat pixelsPorMm) {
@@ -111,9 +122,9 @@ Java_com_androvr_core_Renderizador_nativoDefinirCorrecaoLente(JNIEnv*, jclass, j
 // Imagem dos dois olhos do próximo quadro: [byte[] RGBA de cima para baixo, int[]{largura, altura}],
 // ou null se não chegar a tempo.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_androvr_core_Renderizador_nativoCapturarOlhos(JNIEnv* env, jclass, jint limiteMs) {
+Java_com_androvr_core_Renderizador_nativoCapturarOlhos(JNIEnv* env, jclass, jint limiteMs, jboolean tela) {
     androvr::Imagem imagem(1, 1);
-    if (!LacoRenderizacao::instancia().capturarOlhos(limiteMs, &imagem)) return nullptr;
+    if (!LacoRenderizacao::instancia().capturarOlhos(limiteMs, &imagem, tela == JNI_TRUE)) return nullptr;
     const auto tamanho = static_cast<jsize>(imagem.dados().size());
     jbyteArray bytes = env->NewByteArray(tamanho);
     env->SetByteArrayRegion(bytes, 0, tamanho, reinterpret_cast<const jbyte*>(imagem.dados().data()));

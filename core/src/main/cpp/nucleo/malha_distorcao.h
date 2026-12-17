@@ -40,15 +40,19 @@ struct MalhaDistorcao {
 /**
  * Onde fica o centro da lente do [olho] na tela, em coordenadas do OpenGL (-1 a 1). As lentes
  * ficam a [PerfilCalibracao::distanciaLentesMm] uma da outra, simétricas em torno do meio da
- * tela, na altura do meio da tela (o ajuste por olho vem na tarefa 1.2.3).
+ * tela, na altura do meio da tela. Não inclui o deslocamento por olho.
  */
 void centroDaLente(const PerfilCalibracao& perfil, const TelaFisica& tela, Olho olho, float* x, float* y);
 
 /**
- * Malha de correção do [olho]. A imagem do olho cobre o [campo] de visão (o mesmo da projeção
- * usada para desenhá-la), centrado no eixo da lente.
+ * Malha que leva a imagem do [olho] para a tela.
+ * - [curvatura] ligada (1.2.2): a imagem cobre o [campo] de visão (o mesmo da projeção usada
+ *   para desenhá-la), centrada no eixo da lente e pré-curvada para a lente desfazer.
+ * - desligada: a imagem ocupa a metade da tela do olho, como a cópia direta.
+ * Nos dois casos a imagem é movida pelo deslocamento do olho no perfil (1.2.3).
  */
 MalhaDistorcao gerarMalhaDistorcao(const PerfilCalibracao& perfil, const TelaFisica& tela,
-                                   const CampoDeVisao& campo, Olho olho, int resolucao = 40);
+                                   const CampoDeVisao& campo, Olho olho, int resolucao = 40,
+                                   bool curvatura = true);
 
 }  // namespace androvr

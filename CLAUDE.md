@@ -149,10 +149,10 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 `198.51.100.x` ou `203.0.113.x`. PIN de pareamento do Apollo nunca vai para log nem commit.
 
 ## Estado atual
-- Data: 2026-12-14
+- Data: 2026-12-17
 - Fase: 0 quase toda (0.5.1 a 0.5.6 esperam o Redmi); fase 1 começada no S20 a pedido do usuário
-  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica), 1.1.2, 1.1.3, 1.2.1 e 1.2.2. BUG-001 a BUG-011 corrigidos.
-- Próxima tarefa: 1.2.3 (aplicar deslocamento por olho, IPD e máscara das bordas).
+  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica), 1.1.2, 1.1.3 e 1.2.1 a 1.2.3. BUG-001 a BUG-011 corrigidos.
+- Próxima tarefa: 1.2.4 (testes de imagem de referência com perfil conhecido).
 - Tarefa em andamento: 0.5.1 (medir qps) — S20 medido (60,3 qps, 0–0,1% atrasados); falta medir
   no Redmi. A medição é o `MedicaoQuadrosTest` (roda na suíte; números em
   `adb logcat -d -s AndroVR-Medicao`). `TelaVr` trava a tela em 60 Hz (`ModoTela`).
@@ -176,14 +176,18 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
   botão). Padrão PlayStation: ✕ seleciona, ◯ volta, Options menu, segurar Options 1 s
   recentraliza. Selecionar/voltar/menu só ganham uso na fase 2. TM-006.
 - 1.2.1: `nucleo/perfil_calibracao.*` (`PerfilCalibracao`, C++ puro): padrão Cardboard V1
-  (k1 0,441, k2 0,156, 40° por lado, lentes 60 mm, tela–lente 42 mm, IPD 63 mm); `limitado()`,
-  `paraTexto()`/`deTexto()` (formato "androvr-perfil 1"). Ainda não usado pelo renderizador
-  (só k1/k2, campo de visão, lentes e tela–lente na 1.2.2) nem salvo no aparelho (1.4.1).
+  (k1 0,441, k2 0,156, 40° por lado, lentes 60 mm, tela–lente 42 mm, IPD 64 mm); `limitado()`,
+  `paraTexto()`/`deTexto()` (formato "androvr-perfil 1"). Ainda não é salvo no aparelho (1.4.1).
 - 1.2.2: `nucleo/malha_distorcao.*` (puro; `desdistorcerRaio`, centro da lente simétrico no meio
   da altura). `RenderizadorEstereo::desenharCorrecao` troca o `glBlitFramebuffer` pela malha
   (tesoura por olho). Chave "Correção da curvatura da lente" (`Configuracoes.correcaoLente`,
   padrão desligada); tamanho físico da tela por `TelaVr.pixelsPorMm` (S20: 149,4 × 67,2 mm).
   `capturarOlhos` continua lendo a imagem antes da lente. TM-007.
+- 1.2.3: `Renderizador.definirPerfil(texto)` aplica o perfil no próximo quadro. IPD entra na câmera;
+  deslocamento por olho (mm) move a malha; máscara circular no shader (mesma conta de
+  `visibilidadeMascara`, em highp), desligada por padrão (`mascara_ligada`). Valem com a curvatura
+  ligada ou desligada; sem nada disso (`perfilMexeNaTela` falso) continua a cópia direta.
+  `capturarTela()` lê a tela final (testes: `PerfilNaTelaTest`).
 - BUG-011: evento só é do joystick com todos os bits de GAMEPAD/JOYSTICK (`EntradaControle`); o
   teclado do sistema (gesto de voltar) não é controle. Nas Configurações o botão de "Voltar" fecha.
 - BUG-009: o laço desenha no ritmo da tela (`android/sinal_vsync.*`, Choreographer) e o
@@ -205,7 +209,7 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 - 0.4.5: rastreamento 3DoF com o rastreador do Cardboard (`android/rastreador_cabeca.*`, pose em
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
-- Suíte completa (47 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-14, com multiview.
+- Suíte completa (67 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-17, com multiview.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

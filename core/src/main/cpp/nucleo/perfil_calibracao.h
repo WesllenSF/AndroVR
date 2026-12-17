@@ -24,8 +24,11 @@ struct PerfilCalibracao {
     AjusteOlho olhoEsquerdo;
     AjusteOlho olhoDireito;
 
-    /** Distância entre as pupilas do usuário (IPD), em mm: separa as câmeras dos dois olhos. */
-    float ipdMm = 63.0f;
+    /**
+     * Distância entre as pupilas do usuário (IPD), em mm: separa as câmeras dos dois olhos.
+     * Padrão 64 mm, o valor que o app usava antes do perfil (a imagem padrão não muda).
+     */
+    float ipdMm = 64.0f;
     /** Distância entre os centros das duas lentes, em mm: separa as imagens na tela. */
     float distanciaLentesMm = 60.0f;
     /** Distância da tela às lentes, em mm (liga o tamanho na tela ao ângulo visto). */
@@ -39,10 +42,12 @@ struct PerfilCalibracao {
     float campoVisaoGraus = 40.0f;
 
     /**
-     * Máscara das bordas: [mascaraRaio] é o tamanho do círculo visível em relação ao campo de
-     * visão (1 = até a borda do campo, menor corta mais); [mascaraSuavidade] é a largura da
-     * transição para o preto, na mesma escala (0 = corte seco).
+     * Máscara das bordas (desligada por padrão, decisão do usuário; liga na calibração):
+     * apaga em círculo o que fica fora da lente. [mascaraRaio] é o tamanho do círculo visível em
+     * relação ao campo de visão (1 = até a borda do campo, menor corta mais); [mascaraSuavidade]
+     * é a largura da transição para o preto, na mesma escala (0 = corte seco).
      */
+    bool mascaraLigada = false;
     float mascaraRaio = 1.0f;
     float mascaraSuavidade = 0.05f;
 
@@ -68,6 +73,17 @@ struct PerfilCalibracao {
      */
     static PerfilCalibracao deTexto(const std::string& texto, bool* ok = nullptr);
 };
+
+/** Falso se o perfil não muda nada na cópia para a tela além da curvatura (sem deslocamento por
+ *  olho e sem máscara): aí a cópia direta basta. */
+bool perfilMexeNaTela(const PerfilCalibracao& perfil);
+
+/**
+ * Quanto um ponto da imagem do olho fica visível com a máscara (1 = todo, 0 = preto).
+ * [raioNormalizado]: distância ao centro em tangente ÷ tan(campo de visão). O shader da tela faz
+ * a mesma conta.
+ */
+float visibilidadeMascara(const PerfilCalibracao& perfil, float raioNormalizado);
 
 /** Limites aceitos de cada valor do perfil (os mesmos que o assistente usa). */
 struct LimitesPerfil {

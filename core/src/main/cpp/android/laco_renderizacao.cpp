@@ -124,9 +124,15 @@ void LacoRenderizacao::definirCorrecaoLente(bool ligada, float pixelsPorMm) {
     pixelsPorMm_ = pixelsPorMm;
 }
 
-bool LacoRenderizacao::capturarOlhos(int limiteMs, Imagem* saida) {
+void LacoRenderizacao::definirPerfil(const PerfilCalibracao& perfil) {
+    std::unique_lock trava(mutex_);
+    perfil_ = perfil.limitado();
+}
+
+bool LacoRenderizacao::capturarOlhos(int limiteMs, Imagem* saida, bool tela) {
     std::unique_lock trava(mutex_);
     capturaPedida_ = true;
+    capturaDaTela_ = tela;
     capturaPronta_ = false;
     aviso_.notify_all();
     const bool ok = aviso_.wait_for(trava, std::chrono::milliseconds(limiteMs),
@@ -196,14 +202,15 @@ void LacoRenderizacao::executar() {
         ultimoVsync_ = vsync_.esperarDepoisDe(ultimoVsync_, kEsperaMaximaVsyncMs);
         if (pular) ultimoVsync_ = vsync_.esperarDepoisDe(ultimoVsync_, kEsperaMaximaVsyncMs);
         desenharQuadro(largura, altura, rastrear);
-        bool capturar = false;
+        bool capturar = false, daTela = false;
         {
             std::unique_lock trava(mutex_);
             capturar = capturaPedida_ && !capturaPronta_;
+            daTela = capturaDaTela_;
         }
         if (capturar) {
             Imagem imagem(1, 1);
-            const bool lida = estereo_.capturar(&imagem);
+            const bool lida = daTela ? estereo_.capturarTela(&imagem) : estereo_.capturar(&imagem);
             std::unique_lock trava(mutex_);
             if (lida) {
                 captura_ = std::move(imagem);

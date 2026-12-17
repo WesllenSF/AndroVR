@@ -23,12 +23,16 @@ public:
     void definirModo(ModoEstereo preferencia) { preferencia_ = preferencia; }
 
     /**
-     * Correção da curvatura da lente (1.2.2): ligada, a cópia para a tela passa pela malha de
-     * distorção do [perfil]; [pixelsPorMm] dá o tamanho físico da tela. Vale no próximo
-     * preparar().
+     * Perfil de calibração e correção da curvatura da lente. [ligada] (1.2.2) liga só a
+     * curvatura; a IPD, o deslocamento por olho e a máscara do [perfil] (1.2.3) valem sempre.
+     * Quando a curvatura, o deslocamento ou a máscara mexem na imagem, a cópia para a tela passa
+     * pela malha; [pixelsPorMm] dá o tamanho físico da tela. Vale no próximo preparar().
      */
     void definirCorrecaoLente(bool ligada, float pixelsPorMm, const PerfilCalibracao& perfil);
     bool correcaoAtiva() const { return correcaoAtiva_; }
+
+    /** Lê a tela inteira como vai aparecer (de cima para baixo). Chamar depois de desenhar. */
+    bool capturarTela(Imagem* saida);
 
     /** Cria (ou recria) shaders, malhas e imagens dos olhos, conforme o tamanho e o modo. */
     bool preparar(int larguraTela, int alturaTela);
@@ -58,6 +62,7 @@ private:
     void criarMalhasCorrecao();
     void apagarMalhasCorrecao();
     void desenharCorrecao();
+    void enviarMascara(GLuint programa);
 
     ConfigEstereo config_;
     ModoEstereo preferencia_ = ModoEstereo::Automatico;
@@ -77,6 +82,7 @@ private:
 
     // Correção da lente.
     bool correcaoPedida_ = false, correcaoAtiva_ = false;
+    bool composicaoPedida_ = false, composicaoAtiva_ = false;
     float pixelsPorMm_ = 0;
     PerfilCalibracao perfil_;
     bool malhasCorrecaoValidas_ = false;
