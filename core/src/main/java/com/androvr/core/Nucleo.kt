@@ -28,10 +28,27 @@ object Nucleo {
     external fun gerarGradeCalibracao(largura: Int, altura: Int): ByteArray
 
     /**
+     * Padrão de alinhamento de um olho (0 = esquerdo, 1 = direito), em bytes RGBA de cima para
+     * baixo: grade e círculo iguais nos dois olhos, cruz e tracinhos na cor de cada olho.
+     */
+    external fun gerarPadraoAlinhamento(largura: Int, altura: Int, olho: Int): ByteArray
+
+    /**
      * Compara duas imagens RGBA do mesmo tamanho. Retorna [pixelsDiferentes, maiorDiferenca],
      * ou null se os tamanhos não baterem. Usado nos testes de imagem de referência.
      */
     external fun compararImagens(
         esperada: ByteArray, obtida: ByteArray, largura: Int, altura: Int, toleranciaCanal: Int,
     ): IntArray?
+
+    /**
+     * Compositor por software (tarefa 1.2.4): leva a imagem dos olhos lado a lado ([olhos], RGBA de
+     * cima para baixo) para uma tela de [larguraTela] x [alturaTela] do mesmo jeito que a GPU, com
+     * o perfil em texto "androvr-perfil 1". Serve de referência para conferir o que a GPU desenhou.
+     * null se o perfil não for válido ou os tamanhos não baterem.
+     */
+    external fun comporTela(
+        olhos: ByteArray, larguraOlhos: Int, alturaOlhos: Int, perfil: String,
+        larguraTela: Int, alturaTela: Int, pixelsPorMm: Float, curvatura: Boolean,
+    ): ByteArray?
 }

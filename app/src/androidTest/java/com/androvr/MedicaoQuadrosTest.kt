@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
@@ -26,6 +27,9 @@ import java.util.Locale
  */
 @RunWith(AndroidJUnit4::class)
 class MedicaoQuadrosTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     @Before
     fun painelDesligado() {
         Configuracoes(InstrumentationRegistry.getInstrumentation().targetContext).limpar()
@@ -85,6 +89,7 @@ class MedicaoQuadrosTest {
     }
 
     @Test
+    @PularNoEmulador("desempenho: a meta de 60 qps vale no celular")
     fun atrasoMedidoAjustaAPrevisao() = comAtividade { _, r ->
         esperarQuadros(r)
         val fim = System.currentTimeMillis() + 5000
@@ -100,6 +105,7 @@ class MedicaoQuadrosTest {
     }
 
     @Test
+    @PularNoEmulador("desempenho: a meta de 60 qps vale no celular")
     fun sessentaQuadrosEstaveisNaCenaDeTeste() = comAtividade { a, r ->
         esperarQuadros(r)
         try {

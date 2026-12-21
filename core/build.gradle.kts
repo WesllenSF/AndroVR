@@ -21,6 +21,16 @@ android {
         }
     }
 
+    buildTypes {
+        // Emulador x86_64 do PC da rede (decisão do usuário, 2026-12-18): só a depuração leva
+        // x86_64; o APK de lançamento continua só ARM, que é o que os celulares usam.
+        debug {
+            ndk {
+                abiFilters += listOf("x86_64")
+            }
+        }
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

@@ -11,6 +11,7 @@ add_library(androvr_nucleo STATIC
     nucleo/padrao_calibracao.cpp
     nucleo/perfil_calibracao.cpp
     nucleo/malha_distorcao.cpp
+    nucleo/compositor_software.cpp
     nucleo/contador_quadros.cpp
     nucleo/versao_gl.cpp
     nucleo/matematica.cpp

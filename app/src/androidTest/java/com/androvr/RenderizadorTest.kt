@@ -5,12 +5,16 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.androvr.core.InfoRenderizador
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Tarefa 0.4.2: contexto OpenGL ES 3.0 em C++ com laço de renderização próprio. */
 @RunWith(AndroidJUnit4::class)
 class RenderizadorTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     /** Espera até [condicao] valer (no máximo [limiteMs]) e devolve a última informação lida. */
     private fun esperar(
         cenario: ActivityScenario<MainActivity>,
@@ -37,6 +41,7 @@ class RenderizadorTest {
     }
 
     @Test
+    @PularNoEmulador("desempenho: a meta de 60 qps vale no celular")
     fun desenhaPertoDe60QuadrosPorSegundo() {
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             // 2 s de aquecimento: a primeira janela de medida inclui a criação da superfície.

@@ -8,6 +8,7 @@ import com.androvr.core.Renderizador
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -17,7 +18,11 @@ import org.junit.runner.RunWith
  * Com o desenho no ritmo da tela, o compositor pega cada quadro na atualização seguinte.
  */
 @RunWith(AndroidJUnit4::class)
+@PularNoEmulador("desempenho: a meta de 60 qps vale no celular")
 class Bug009FilaQuadrosTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     @Before
     fun painelDesligado() {
         Configuracoes(InstrumentationRegistry.getInstrumentation().targetContext).limpar()

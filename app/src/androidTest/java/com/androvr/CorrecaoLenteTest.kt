@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -23,6 +24,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CorrecaoLenteTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     private val instrumentacao = InstrumentationRegistry.getInstrumentation()
     private val config = Configuracoes(instrumentacao.targetContext)
 
@@ -80,6 +84,7 @@ class CorrecaoLenteTest {
 
     /** Ligada: aplica nos dois modos e mantém o ritmo (média de 3 s, folga para o S20 quente). */
     @Test
+    @PularNoEmulador("desempenho: a meta de 60 qps vale no celular")
     fun ligadaAplicaNosDoisModosSemPerderQuadros() {
         config.correcaoLente = true
         comRenderizador { r ->

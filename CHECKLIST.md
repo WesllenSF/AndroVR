@@ -98,7 +98,7 @@ Objetivo: o primeiro uso termina com a imagem alinhada nos dois olhos.
 - [x] 1.2.3 Aplicar deslocamento por olho, IPD e máscara das bordas
   - Valem com a correção da curvatura ligada ou desligada; máscara desligada por padrão (decisões
     do usuário, 2026-12-14). Ainda sem tela para ajustar (vem no assistente, 1.3) e sem salvar (1.4.1)
-- [ ] 1.2.4 Testes de imagem de referência com perfil conhecido
+- [x] 1.2.4 Testes de imagem de referência com perfil conhecido — compositor por software (`nucleo/compositor_software.*`) + `ReferenciaPerfilTest` (GPU = software); padrão de alinhamento dos olhos
 
 ### 1.3 Assistente
 - [~] 1.3.1 Tela de grade com cruz central em cada olho — imagem da grade pronta no núcleo (`gerarGradeCalibracao`); falta exibir

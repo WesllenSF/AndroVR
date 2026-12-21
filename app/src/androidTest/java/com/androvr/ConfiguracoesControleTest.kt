@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -23,6 +24,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ConfiguracoesControleTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     private val instrumentacao = InstrumentationRegistry.getInstrumentation()
     private val config = Configuracoes(instrumentacao.targetContext)
 
@@ -75,6 +79,7 @@ class ConfiguracoesControleTest {
     }
 
     @Test
+    @PularNoEmulador("eventos injetados não chegam ao app no emulador")
     fun tocarNaAcaoEApertarOBotaoNovoSalva() = comTela { cenario ->
         cenario.onActivity { a -> botaoDaAcao(a, AcaoControle.VOLTAR).performClick() }
         instrumentacao.waitForIdleSync()
@@ -94,6 +99,7 @@ class ConfiguracoesControleTest {
     }
 
     @Test
+    @PularNoEmulador("eventos injetados não chegam ao app no emulador")
     fun testeAoVivoMostraOBotaoApertado() = comTela { cenario ->
         tecla(KeyEvent.KEYCODE_BUTTON_A, true)
         cenario.onActivity { a ->

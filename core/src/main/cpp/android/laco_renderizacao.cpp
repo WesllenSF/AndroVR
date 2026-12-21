@@ -129,6 +129,11 @@ void LacoRenderizacao::definirPerfil(const PerfilCalibracao& perfil) {
     perfil_ = perfil.limitado();
 }
 
+void LacoRenderizacao::definirGrade(bool ligada) {
+    std::unique_lock trava(mutex_);
+    gradePedida_ = ligada;
+}
+
 bool LacoRenderizacao::capturarOlhos(int limiteMs, Imagem* saida, bool tela) {
     std::unique_lock trava(mutex_);
     capturaPedida_ = true;
@@ -174,6 +179,7 @@ void LacoRenderizacao::executar() {
             altura = egl_.altura();
             estereo_.definirModo(modoPedido_);
             estereo_.definirCorrecaoLente(correcaoLentePedida_, pixelsPorMm_, perfil_);
+            estereo_.definirGrade(gradePedida_);
             rastrear = rastreamentoLigado_;
             info_.largura = largura;
             info_.altura = altura;

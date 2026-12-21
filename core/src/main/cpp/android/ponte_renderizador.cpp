@@ -114,6 +114,11 @@ Java_com_androvr_core_Renderizador_nativoDefinirPerfil(JNIEnv* env, jclass, jstr
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_androvr_core_Renderizador_nativoDefinirGrade(JNIEnv*, jclass, jboolean ligada) {
+    LacoRenderizacao::instancia().definirGrade(ligada == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_androvr_core_Renderizador_nativoDefinirCorrecaoLente(JNIEnv*, jclass, jboolean ligada,
                                                              jfloat pixelsPorMm) {
     LacoRenderizacao::instancia().definirCorrecaoLente(ligada == JNI_TRUE, pixelsPorMm);

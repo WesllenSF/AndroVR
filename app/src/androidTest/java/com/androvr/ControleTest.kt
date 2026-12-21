@@ -14,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -23,7 +24,11 @@ import org.junit.runner.RunWith
  * Bluetooth/USB de verdade).
  */
 @RunWith(AndroidJUnit4::class)
+@PularNoEmulador("eventos injetados não chegam ao app no emulador")
 class ControleTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     private val instrumentacao = InstrumentationRegistry.getInstrumentation()
     private val config = Configuracoes(instrumentacao.targetContext)
 

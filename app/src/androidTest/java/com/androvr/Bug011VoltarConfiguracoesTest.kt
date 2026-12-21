@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -21,7 +22,11 @@ import org.junit.runner.RunWith
  * tomado como botão do controle e consumido, e o ◯ não saía das Configurações.
  */
 @RunWith(AndroidJUnit4::class)
+@PularNoEmulador("eventos injetados não chegam ao app no emulador")
 class Bug011VoltarConfiguracoesTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     private val instrumentacao = InstrumentationRegistry.getInstrumentation()
     private val config = Configuracoes(instrumentacao.targetContext)
 

@@ -156,6 +156,13 @@ class Renderizador : SurfaceHolder.Callback {
      */
     fun definirPerfil(texto: String): Boolean = nativoDefinirPerfil(texto)
 
+    /**
+     * Mostra o padrão de alinhamento dos olhos (grade, círculo, cruz e tracinhos na cor de cada
+     * olho; ver [Nucleo.gerarPadraoAlinhamento]) no lugar da cena 3D (padrão: desligado). Vale a
+     * partir do próximo quadro.
+     */
+    fun definirGrade(ligada: Boolean) = nativoDefinirGrade(ligada)
+
     /** Imagem dos dois olhos do próximo quadro; null se não chegar em [limiteMs]. */
     fun capturarOlhos(limiteMs: Int = 2000): ImagemOlhos? = capturar(limiteMs, false)
 
@@ -202,6 +209,7 @@ class Renderizador : SurfaceHolder.Callback {
         @JvmStatic external fun nativoDefinirModoEstereo(modo: Int)
         @JvmStatic external fun nativoDefinirCorrecaoLente(ligada: Boolean, pixelsPorMm: Float)
         @JvmStatic external fun nativoDefinirPerfil(texto: String): Boolean
+        @JvmStatic external fun nativoDefinirGrade(ligada: Boolean)
         @JvmStatic external fun nativoRecentralizar()
         @JvmStatic external fun nativoDefinirRastreamento(ligado: Boolean)
         @JvmStatic external fun nativoIniciarMedicao(hzTela: Double)

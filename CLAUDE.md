@@ -149,10 +149,21 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
 `198.51.100.x` ou `203.0.113.x`. PIN de pareamento do Apollo nunca vai para log nem commit.
 
 ## Estado atual
-- Data: 2026-12-17
+- Data: 2026-12-21
 - Fase: 0 quase toda (0.5.1 a 0.5.6 esperam o Redmi); fase 1 começada no S20 a pedido do usuário
-  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica), 1.1.2, 1.1.3 e 1.2.1 a 1.2.3. BUG-001 a BUG-011 corrigidos.
-- Próxima tarefa: 1.2.4 (testes de imagem de referência com perfil conhecido).
+  (2026-12-14). Concluídos 0.1 a 0.4, 0.5.7, 1.1.1 (não se aplica), 1.1.2, 1.1.3 e 1.2.1 a 1.2.4. BUG-001 a BUG-011 corrigidos.
+- Próxima tarefa: 1.3.1 (mostrar o padrão de alinhamento no assistente; o modo já existe:
+  `Renderizador.definirGrade(true)`).
+- **Pendente da 1.2.4:** a suíte completa com aparelho não chegou a rodar inteira depois das últimas
+  mudanças (commit feito a pedido do usuário, que precisou apagar o projeto da máquina). A parte do
+  PC passou (112 C++ / 68 Kotlin) e os 5 testes do `ReferenciaPerfilTest` passaram no emulador.
+  Rodar `scripts/testes.sh` com aparelho antes de seguir.
+- 1.2.4: `nucleo/compositor_software.*` (`comporTela`: faz no processador o que a GPU faz na cópia
+  para a tela, mesma malha, bilinear, máscara). Padrão de alinhamento dos olhos
+  (`gerarPadraoAlinhamento`, decisão do usuário 2026-12-18: o objetivo da calibração é juntar as
+  imagens dos dois olhos — ele sente o óculos "dessincronizado"/embaçado): grade e círculo branco
+  iguais nos dois olhos; cruz e tracinhos (nônio) vermelhos só no esquerdo (cima/esquerda) e azuis
+  só no direito (baixo/direita). `Renderizador.definirGrade` mostra o padrão no lugar da cena.
 - Tarefa em andamento: 0.5.1 (medir qps) — S20 medido (60,3 qps, 0–0,1% atrasados); falta medir
   no Redmi. A medição é o `MedicaoQuadrosTest` (roda na suíte; números em
   `adb logcat -d -s AndroVR-Medicao`). `TelaVr` trava a tela em 60 Hz (`ModoTela`).
@@ -210,6 +221,15 @@ clientes etc. em código, testes, docs ou commits. Em exemplos de rede usar `192
   `nucleo/pose_cabeca.*`); recentralizar = toque de 1 s (`ToqueLongo`). Testes que medem imagem
   desligam o rastreamento. Testes manuais TM-001/TM-002 ainda não executados no óculos.
 - Suíte completa (67 instrumentados) passou no S20 pelo Wi-Fi em 2026-12-17, com multiview.
+- **Emulador no PC da rede** (2026-12-18): Windows 10 com GTX 1070, acessado por SSH com chave
+  (endereço CGNAT e usuário: perguntar ao usuário, nunca gravar). AVD `AndroVR_API33` (Android 13
+  x86_64, 2340 × 1080, 440 dpi), aberto pela tarefa agendada `AndroVR-Emulador` com `-gpu host`:
+  precisa da sessão do usuário aberta (Área de Trabalho Remota conectada ou passada para o console
+  com `tscon <id> /dest:console`; o usuário autorizou o console). Se a sessão desconecta, o
+  emulador cai. adb por túnel: `ssh -N -L 15555:127.0.0.1:5555 ...` + `adb connect
+  127.0.0.1:15555`; suíte com `ANDROID_SERIAL=127.0.0.1:15555`. Por causa dele o APK de depuração
+  leva x86_64 (só a depuração; decisão do usuário). No emulador os testes de desempenho e de
+  controle/toque ficam "pulados" (`@PularNoEmulador`, `Emulador.kt`); valem nos celulares.
 - Cardboard integrado: campo de visão do Cardboard V1 de 40° por lado (S20 e Redmi).
 - Grade de calibração (imagens de referência) aprovada pelo usuário em 2026-12-11; bate também
   no Redmi.

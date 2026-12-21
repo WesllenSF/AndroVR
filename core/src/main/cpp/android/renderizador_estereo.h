@@ -31,6 +31,13 @@ public:
     void definirCorrecaoLente(bool ligada, float pixelsPorMm, const PerfilCalibracao& perfil);
     bool correcaoAtiva() const { return correcaoAtiva_; }
 
+    /**
+     * Mostra o padrão de alinhamento (grade, círculo, cruz e tracinhos na cor de cada olho) como
+     * imagem de cada olho, no lugar da cena 3D.
+     * Base do assistente de calibração (1.3.1) e dos testes de imagem de referência (1.2.4).
+     */
+    void definirGrade(bool ligada) { gradePedida_ = ligada; }
+
     /** Lê a tela inteira como vai aparecer (de cima para baixo). Chamar depois de desenhar. */
     bool capturarTela(Imagem* saida);
 
@@ -63,6 +70,7 @@ private:
     void apagarMalhasCorrecao();
     void desenharCorrecao();
     void enviarMascara(GLuint programa);
+    void enviarGrade();
 
     ConfigEstereo config_;
     ModoEstereo preferencia_ = ModoEstereo::Automatico;
@@ -79,6 +87,9 @@ private:
     ModoEstereo modoDasImagens_ = ModoEstereo::Automatico;  // modo com que fbo_ foi criado
     int larguraOlho_ = 0, alturaOlho_ = 0;
     int larguraTela_ = 0, alturaTela_ = 0;
+
+    // Grade de calibração no lugar da cena: enviada uma vez para a imagem dos olhos.
+    bool gradePedida_ = false, gradeEnviada_ = false;
 
     // Correção da lente.
     bool correcaoPedida_ = false, correcaoAtiva_ = false;

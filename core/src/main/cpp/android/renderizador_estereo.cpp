@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "nucleo/cena_teste.h"
+#include "nucleo/padrao_calibracao.h"
 
 #define LOG_I(...) __android_log_print(ANDROID_LOG_INFO, "AndroVR", __VA_ARGS__)
 #define LOG_E(...) __android_log_print(ANDROID_LOG_ERROR, "AndroVR", __VA_ARGS__)
@@ -315,6 +316,7 @@ void RenderizadorEstereo::apagarImagens() {
     if (cor_ != 0) glDeleteTextures(1, &cor_);
     if (profundidade_ != 0) glDeleteTextures(1, &profundidade_);
     fbo_ = fboLeitura_ = cor_ = profundidade_ = 0;
+    gradeEnviada_ = false;
 }
 
 bool RenderizadorEstereo::criarImagemSequencial() {
@@ -443,7 +445,41 @@ void RenderizadorEstereo::desenharCena() {
     glBindVertexArray(0);
 }
 
+void RenderizadorEstereo::enviarGrade() {
+    // Padrão de alinhamento de cada olho. A Imagem é de cima para baixo; a textura do OpenGL,
+    // de baixo para cima.
+    const size_t linha = static_cast<size_t>(larguraOlho_) * 4;
+    std::vector<uint8_t> pixels(linha * alturaOlho_);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    for (int olho = 0; olho < 2; ++olho) {
+        const Imagem padrao = gerarPadraoAlinhamento(larguraOlho_, alturaOlho_, static_cast<Olho>(olho));
+        for (int y = 0; y < alturaOlho_; ++y) {
+            std::copy_n(padrao.dados().data() + (alturaOlho_ - 1 - y) * linha, linha, pixels.data() + y * linha);
+        }
+        if (modoAtivo_ == ModoEstereo::Multiview) {
+            glBindTexture(GL_TEXTURE_2D_ARRAY, cor_);
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, olho, larguraOlho_, alturaOlho_, 1, GL_RGBA,
+                            GL_UNSIGNED_BYTE, pixels.data());
+        } else {
+            glBindTexture(GL_TEXTURE_2D, cor_);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, olho * larguraOlho_, 0, larguraOlho_, alturaOlho_, GL_RGBA,
+                            GL_UNSIGNED_BYTE, pixels.data());
+        }
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
+    gradeEnviada_ = true;
+}
+
 void RenderizadorEstereo::desenhar(const Mat4& cabecaDoMundo) {
+    if (gradePedida_) {
+        // A grade não depende da cabeça: fica parada na imagem dos olhos até a cena voltar.
+        if (!gradeEnviada_) enviarGrade();
+        copiarParaTela();
+        return;
+    }
+    gradeEnviada_ = false;  // a cena vai sobrescrever a imagem dos olhos
+
     Mat4 mvps[2];
     calcularMvps(cabecaDoMundo, mvps);
 
@@ -578,6 +614,7 @@ void RenderizadorEstereo::esquecerRecursos() {
     for (int olho = 0; olho < 2; ++olho) vaoCorrecao_[olho] = vboCorrecao_[olho] = iboCorrecao_[olho] = 0;
     malhasCorrecaoValidas_ = false;
     correcaoAtiva_ = composicaoAtiva_ = false;
+    gradeEnviada_ = false;
     suporteLido_ = false;
     modoDasImagens_ = ModoEstereo::Automatico;
 }

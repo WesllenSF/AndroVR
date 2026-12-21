@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
@@ -25,6 +26,9 @@ import kotlin.math.sqrt
  */
 @RunWith(AndroidJUnit4::class)
 class RastreamentoTest {
+    @get:Rule
+    val emulador = RegraEmulador()
+
     private fun comAtividade(bloco: (MainActivity, Renderizador) -> Unit) {
         ActivityScenario.launch(MainActivity::class.java).use { cenario ->
             lateinit var atividade: MainActivity
@@ -116,6 +120,7 @@ class RastreamentoTest {
     }
 
     @Test
+    @PularNoEmulador("eventos injetados não chegam ao app no emulador")
     fun segurarOToqueUmSegundoRecentraliza() = comAtividade { atividade, r ->
         esperar(r) { it.rastreamentoAtivo }
         val antes = r.info().recentralizacoes
@@ -124,6 +129,7 @@ class RastreamentoTest {
     }
 
     @Test
+    @PularNoEmulador("eventos injetados não chegam ao app no emulador")
     fun toqueCurtoNaoRecentraliza() = comAtividade { atividade, r ->
         esperar(r) { it.rastreamentoAtivo }
         val antes = r.info().recentralizacoes

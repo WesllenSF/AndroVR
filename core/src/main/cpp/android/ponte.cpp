@@ -4,7 +4,9 @@
 #include <cstdio>
 
 #include "cardboard.h"
+#include "nucleo/compositor_software.h"
 #include "nucleo/imagem.h"
+#include "nucleo/perfil_calibracao.h"
 #include "nucleo/padrao_calibracao.h"
 #include "nucleo/versao.h"
 
@@ -67,6 +69,19 @@ Java_com_androvr_core_Nucleo_gerarGradeCalibracao(JNIEnv* env, jobject /* este *
     return resultado;
 }
 
+// Padrão de alinhamento de um olho (0 = esquerdo, 1 = direito), RGBA de cima para baixo.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_androvr_core_Nucleo_gerarPadraoAlinhamento(JNIEnv* env, jobject /* este */, jint largura,
+                                                   jint altura, jint olho) {
+    const androvr::Imagem padrao = androvr::gerarPadraoAlinhamento(
+        largura, altura, olho == 1 ? androvr::Olho::Direito : androvr::Olho::Esquerdo);
+    const auto tamanho = static_cast<jsize>(padrao.dados().size());
+    jbyteArray resultado = env->NewByteArray(tamanho);
+    env->SetByteArrayRegion(resultado, 0, tamanho,
+                            reinterpret_cast<const jbyte*>(padrao.dados().data()));
+    return resultado;
+}
+
 // Compara duas imagens RGBA do mesmo tamanho (testes de imagem de referência no celular).
 // Retorna [pixelsDiferentes, maiorDiferenca].
 extern "C" JNIEXPORT jintArray JNICALL
@@ -88,5 +103,30 @@ Java_com_androvr_core_Nucleo_compararImagens(JNIEnv* env, jobject /* este */,
     const jint valores[2] = {r.pixelsDiferentes, r.maiorDiferenca};
     jintArray resultado = env->NewIntArray(2);
     env->SetIntArrayRegion(resultado, 0, 2, valores);
+    return resultado;
+}
+
+// Compositor por software (1.2.4): leva a imagem dos olhos lado a lado (RGBA, de cima para baixo)
+// para uma tela de [larguraTela] x [alturaTela] como a GPU faz. null se o perfil ou o tamanho
+// não servirem.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_androvr_core_Nucleo_comporTela(JNIEnv* env, jobject /* este */, jbyteArray olhos,
+                                        jint larguraOlhos, jint alturaOlhos, jstring perfilTexto,
+                                        jint larguraTela, jint alturaTela, jfloat pixelsPorMm,
+                                        jboolean curvatura) {
+    if (env->GetArrayLength(olhos) != static_cast<jsize>(larguraOlhos) * alturaOlhos * 4) return nullptr;
+    const char* c = env->GetStringUTFChars(perfilTexto, nullptr);
+    bool ok = false;
+    const auto perfil = androvr::PerfilCalibracao::deTexto(c ? c : "", &ok);
+    if (c) env->ReleaseStringUTFChars(perfilTexto, c);
+    if (!ok) return nullptr;
+    jbyte* o = env->GetByteArrayElements(olhos, nullptr);
+    const auto imagem = androvr::Imagem::deRgba(larguraOlhos, alturaOlhos, reinterpret_cast<uint8_t*>(o));
+    env->ReleaseByteArrayElements(olhos, o, JNI_ABORT);
+    const auto tela = androvr::comporTela(imagem, perfil.limitado(),
+                                          {larguraTela, alturaTela, pixelsPorMm}, curvatura == JNI_TRUE);
+    const auto tamanho = static_cast<jsize>(tela.dados().size());
+    jbyteArray resultado = env->NewByteArray(tamanho);
+    env->SetByteArrayRegion(resultado, 0, tamanho, reinterpret_cast<const jbyte*>(tela.dados().data()));
     return resultado;
 }

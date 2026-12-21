@@ -102,6 +102,9 @@ public:
     /** Perfil de calibração em uso (1.2.3); vale a partir do próximo quadro. */
     void definirPerfil(const PerfilCalibracao& perfil);
 
+    /** Grade de calibração no lugar da cena (1.2.4/1.3.1); vale a partir do próximo quadro. */
+    void definirGrade(bool ligada);
+
 private:
     void executar();
     void desenharQuadro(int largura, int altura, bool rastrear);
@@ -117,6 +120,7 @@ private:
     bool correcaoLentePedida_ = false;
     float pixelsPorMm_ = 0;
     PerfilCalibracao perfil_;  // padrão até alguém definir (perfil salvo: 1.4.1)
+    bool gradePedida_ = false;
     bool sair_ = false;
     bool rastreamentoLigado_ = true;
 
